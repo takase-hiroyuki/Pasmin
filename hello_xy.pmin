@@ -1,0 +1,6 @@
+program hello_xy(output);
+begin
+    gotoxy(10, 3);
+    putchar('A');
+    gotoxy(0, 5);
+end.
