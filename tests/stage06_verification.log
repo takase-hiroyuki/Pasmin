@@ -1,0 +1,30 @@
+# Stage 06 Verification Log (pas2c_stage06.py)
+Date: 2026-12-25
+Target: pas2c_stage06.py (procedure / function definitions and calls)
+
+## Verification Items & Results (Unit Tests: compile_src)
+- W1 PASS: procedure 定義（引数なし sep / 引数あり greet）と文呼び出し（static void sep(void) / static void greet(int n) を出力）
+- W2 PASS: function 定義と戻り値（ローカル変数 y、戻り値用 _ret の自動宣言、add1 := y の _ret = y 変換、末尾の return _ret; を出力）
+- W3 PASS: function の式呼び出し（代入右辺 res = add1(10); および writeln 引数 printf("%d", add1(res)); を出力）
+- W4 PASS: グローバル変数 g の関数内からの参照（static int g; を宣言し、greet 内の (n + g) から参照）
+- W5 PASS (Line 1: Duplicate subroutine declaration 'foo'): 同名 procedure foo の重複定義の検出
+- W6 PASS (Line 1: Duplicate variable declaration 'x' in 'foo'): 引数 x とローカル変数 x の同名重複の検出
+- W7 PASS (Line 1: Undefined subroutine 'unknown'): 未定義手続き unknown の呼び出し検出
+- W8 PASS (Line 1: Argument count mismatch for 'add1': expected 1, got 2): 関数 add1 の引数個数不一致（期待 1、実際 2）の検出
+
+## Summary
+8/8 PASS (Raw output confirmed on PowerShell)
+
+## CLI Verification (stdin -> pas2c_stage06.py)
+- W5: 'program p; procedure foo; begin end; procedure foo; begin end; begin end.' | python .\pas2c_stage06.py
+  - Error: ValueError: Line 1: Duplicate subroutine declaration 'foo'
+  - W5 LASTEXITCODE: 1
+- W6: 'program p; procedure foo(x: integer); var x: integer; begin end; begin end.' | python .\pas2c_stage06.py
+  - Error: ValueError: Line 1: Duplicate variable declaration 'x' in 'foo'
+  - W6 LASTEXITCODE: 1
+- W7: 'program p; begin unknown(1); end.' | python .\pas2c_stage06.py
+  - Error: ValueError: Line 1: Undefined subroutine 'unknown'
+  - W7 LASTEXITCODE: 1
+- W8: 'program p; function add1(x: integer): integer; begin add1 := x; end; begin writeln(add1(1, 2)); end.' | python .\pas2c_stage06.py
+  - Error: ValueError: Line 1: Argument count mismatch for 'add1': expected 1, got 2
+  - W8 LASTEXITCODE: 1
