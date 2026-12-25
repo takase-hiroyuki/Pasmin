@@ -20,3 +20,9 @@ x = 1 + 2;
     return 0;
 }
 ```
+
+## 2. procedure / function を含むパイプライン検証（subboot）
+- 入力: `program subboot; var g: integer; procedure inc; begin g := g + 1; end; function add(a: integer; b: integer): integer; begin _ret := a + b; end; begin g := 0; end.`
+- 実行: `/tmp/lexer_step5 | /tmp/parser_step10 > /tmp/subboot_out.c`
+- `cc -std=c99 -O2 -Wall -Wextra -o /tmp/subboot_out /tmp/subboot_out.c && /tmp/subboot_out` → `EXIT:0`（警告は `main` から未呼び出しの `add`, `inc` のみ）
+- パス1プロトタイプ宣言: `static void inc(void);`, `static int add(int a, int b);` の出力を確認
