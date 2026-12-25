@@ -1,0 +1,19 @@
+# Stage 09 Verification Log (pas2c_stage09.py)
+Date: 2026-12-25
+Target: pas2c_stage09.py (標準入力から 1 文字読む組み込み関数 getchar() の追加)
+
+## Verification Items & Results (CLI Tests: tests/test_stage09.py)
+- Z1 PASS: getchar() の C99 変換（c = getchar(); の生成）
+- Z2 PASS (Line 1: Argument count mismatch for 'getchar': expected 0, got 1): getchar() に引数を渡した際の引数個数エラー検出
+- Z3 PASS: while c <> -1 ループ内での getchar() 使用
+
+## Summary
+3/3 PASS (Raw output confirmed on Fedora Asahi Remix: Linux fedora 7.3.9-400.asahi.fc45.aarch64+16k, Python 3.15.3)
+
+## GCC Compile & Execution Verification
+- echo_test.pmin -> pas2c_stage09.py -> cc -std=c99 -O2 -Wall -Wextra -o echo_test echo_test.c
+  - Warning: 'gotoxy' defined but not used [-Wunused-function] (エラーなし)
+  - Input: 'hello Pasmin\n' -> Output: 'hello Pasmin'
+- lex_proto.pmin -> pas2c_stage09.py -> cc -std=c99 -O2 -Wall -Wextra -o lex_proto lex_proto.c
+  - Warning: 'gotoxy' defined but not used [-Wunused-function] (エラーなし)
+  - Input: 'program p; begin end.\n' -> Output: [112] [114] [111] [103] [114] [97] [109] [112] [59] [98] [101] [103] [105] [110] [101] [110] [100] [46]
