@@ -1,0 +1,231 @@
+program parser_step6;
+var
+    MAX_TOK: integer;
+    MAX_STR: integer;
+    TK_EOF: integer;
+    TK_KW: integer;
+    TK_IDENT: integer;
+    TK_INT: integer;
+    TK_CHAR: integer;
+    TK_STR: integer;
+    TK_SYM1: integer;
+    TK_SYM2: integer;
+    tok_kind: array[0..65535] of integer;
+    tok_line: array[0..65535] of integer;
+    tok_ival: array[0..65535] of integer;
+    tok_spos: array[0..65535] of integer;
+    tok_slen: array[0..65535] of integer;
+    str_pool: array[0..65535] of integer;
+    tok_count: integer;
+    str_pos: integer;
+    pos: integer;
+    err: integer;
+
+    ch: integer;
+    kind_buf: array[0..15] of integer;
+    klen: integer;
+    lno: integer;
+    val_buf: array[0..255] of integer;
+    vlen: integer;
+    kind_id: integer;
+    ival: integer;
+    i: integer;
+    spos: integer;
+    cur_kind: integer;
+
+function eq_kind2(a: integer; b: integer): boolean;
+begin
+    eq_kind2 := (klen = 2) and (kind_buf[0] = a) and (kind_buf[1] = b);
+end;
+
+function eq_kind3(a: integer; b: integer; c: integer): boolean;
+begin
+    eq_kind3 := (klen = 3) and (kind_buf[0] = a) and (kind_buf[1] = b) and (kind_buf[2] = c);
+end;
+
+function eq_kind4(a: integer; b: integer; c: integer; d: integer): boolean;
+begin
+    eq_kind4 := (klen = 4) and (kind_buf[0] = a) and (kind_buf[1] = b) and (kind_buf[2] = c) and (kind_buf[3] = d);
+end;
+
+function eq_kind5(a: integer; b: integer; c: integer; d: integer; e: integer): boolean;
+begin
+    eq_kind5 := (klen = 5) and (kind_buf[0] = a) and (kind_buf[1] = b) and (kind_buf[2] = c) and (kind_buf[3] = d) and (kind_buf[4] = e);
+end;
+
+function peek(): integer;
+begin
+    if pos < tok_count then
+        peek := tok_kind[pos]
+    else
+        peek := TK_EOF;
+end;
+
+function eat(expected_kind: integer): integer;
+var
+    k: integer;
+    ln: integer;
+begin
+    k := peek();
+    if k <> expected_kind then
+    begin
+        if pos < tok_count then
+            ln := tok_line[pos]
+        else
+            ln := 0;
+        write('ERR:');
+        write(ln);
+        write(':Expected kind ');
+        write(expected_kind);
+        write(', got ');
+        writeln(k);
+        err := 1;
+        eat := -1;
+    end
+    else
+    begin
+        eat := pos;
+        pos := pos + 1;
+    end;
+end;
+
+begin
+    MAX_TOK := 65536;
+    MAX_STR := 65536;
+    TK_EOF := 0;
+    TK_KW := 1;
+    TK_IDENT := 2;
+    TK_INT := 3;
+    TK_CHAR := 4;
+    TK_STR := 5;
+    TK_SYM1 := 6;
+    TK_SYM2 := 7;
+    tok_count := 0;
+    str_pos := 0;
+    pos := 0;
+    err := 0;
+
+    ch := getchar();
+    while (ch <> -1) and (err = 0) do
+    begin
+        if (ch = 10) or (ch = 13) then
+        begin
+            ch := getchar();
+        end
+        else
+        begin
+            klen := 0;
+            while (ch <> -1) and (ch <> 58) and (ch <> 10) do
+            begin
+                if klen < 16 then
+                begin
+                    kind_buf[klen] := ch;
+                    klen := klen + 1;
+                end;
+                ch := getchar();
+            end;
+
+            if ch = 58 then
+            begin
+                ch := getchar();
+                lno := 0;
+                while (ch >= 48) and (ch <= 57) do
+                begin
+                    lno := lno * 10 + (ch - 48);
+                    ch := getchar();
+                end;
+
+                if ch = 58 then
+                begin
+                    ch := getchar();
+                    vlen := 0;
+                    while (ch <> -1) and (ch <> 10) and (ch <> 13) do
+                    begin
+                        if vlen < 256 then
+                        begin
+                            val_buf[vlen] := ch;
+                            vlen := vlen + 1;
+                        end;
+                        ch := getchar();
+                    end;
+
+                    kind_id := TK_EOF;
+                    if eq_kind2(75, 87) then kind_id := TK_KW
+                    else if eq_kind5(73, 68, 69, 78, 84) then kind_id := TK_IDENT
+                    else if eq_kind3(73, 78, 84) then kind_id := TK_INT
+                    else if eq_kind4(67, 72, 65, 82) then kind_id := TK_CHAR
+                    else if eq_kind3(83, 84, 82) then kind_id := TK_STR
+                    else if eq_kind4(83, 89, 77, 49) then kind_id := TK_SYM1
+                    else if eq_kind4(83, 89, 77, 50) then kind_id := TK_SYM2;
+
+                    if kind_id <> TK_EOF then
+                    begin
+                        if tok_count >= MAX_TOK then
+                        begin
+                            write('ERR:');
+                            write(lno);
+                            writeln(':Token array overflow');
+                            err := 1;
+                        end
+                        else if str_pos + vlen > MAX_STR then
+                        begin
+                            write('ERR:');
+                            write(lno);
+                            writeln(':String pool overflow');
+                            err := 1;
+                        end
+                        else
+                        begin
+                            ival := 0;
+                            if (kind_id = TK_INT) or (kind_id = TK_CHAR) then
+                            begin
+                                i := 0;
+                                while i < vlen do
+                                begin
+                                    ival := ival * 10 + (val_buf[i] - 48);
+                                    i := i + 1;
+                                end;
+                            end;
+
+                            spos := str_pos;
+                            i := 0;
+                            while i < vlen do
+                            begin
+                                str_pool[str_pos] := val_buf[i];
+                                str_pos := str_pos + 1;
+                                i := i + 1;
+                            end;
+
+                            tok_kind[tok_count] := kind_id;
+                            tok_line[tok_count] := lno;
+                            tok_ival[tok_count] := ival;
+                            tok_spos[tok_count] := spos;
+                            tok_slen[tok_count] := vlen;
+                            tok_count := tok_count + 1;
+                        end;
+                    end;
+                end;
+            end;
+        end;
+    end;
+
+    if err = 0 then
+    begin
+        write('LOADED:');
+        writeln(tok_count);
+        while (peek() <> TK_EOF) and (err = 0) do
+        begin
+            cur_kind := peek();
+            i := eat(cur_kind);
+            if err = 0 then
+            begin
+                write('TOK:');
+                write(tok_kind[i]);
+                write(':');
+                write(tok_line[i]);
+                write(':');
+                writeln(tok_ival[i]);
+            end;
+        end;
+    end;
+end.

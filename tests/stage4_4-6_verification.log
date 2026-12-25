@@ -1,0 +1,34 @@
+# Stage 4-6 Verification Log
+Target: トークン列を配列または逐次読み込みで扱う最小 Parser 骨格（peek / eat）（parser_step6.pmin）
+
+## 1. 事前仕様確認（pas2c_stage10.py 147〜162行目）
+- **保持状態**: `tokens`（トークン列）、`pos`（現在位置、初期値 `0`）
+- **`peek()`**: `tokens[pos]` を返す（位置は進めない）
+- **`eat(kind, value)`**:
+  - `kind` 指定時に `tok[0] != kind` ならエラー（`Line {tok[2]}: Expected {kind}, got {tok}`）
+  - `value` 指定時に `tok[1] != value` ならエラー（`Line {tok[2]}: Expected '{value}', got {tok}`）
+  - `pos` を 1 進め、`tok` を返す
+
+## 2. 設計方針（固定長配列＋添字上限チェック）
+- 4-10 の 2 パス化（`pos := 0` で先頭へ戻る操作）を見据え、トークン列を配列に格納する方式を採用する
+- 現在の `Pasmin` に動的配列確保の仕組みがないため、固定長配列と添字上限チェックで対応する
+
+## 3. 配列上限サイズの根拠（実測値）
+- 計測対象: `lexer_step5.pmin`（`pas2c_stage10.tokenize` を使用）
+- 実測結果: `422 lines, 2688 tokens`
+- 採用上限: `65536`（`array[0..65535]`、トークン配列・`str_pool` ともに統一）
+
+## 4. 実装構成（parser_step6.pmin）
+- トークン配列（上限 `65536`）: `tok_kind`, `tok_line`, `tok_ival`, `tok_spos`, `tok_slen`
+- 文字列プール（上限 `65536`）: `str_pool`
+- `pas2c_stage10.py` が `const` 宣言非対応のため、`MAX_TOK`, `MAX_STR`, `TK_*` は `var` 宣言＋`begin` 直後の代入で定義
+- 骨格関数: `peek()`（`pos < tok_count` なら `tok_kind[pos]`、それ以外は `TK_EOF`）、`eat(expected_kind)`（種別不一致時に `ERR:` 出力・`err := 1`、一致時に `pos` を進める）
+
+## 5. 動作確認結果
+- 入力: `KW:1:program` / `IDENT:1:demo` / `INT:2:42` / `SYM1:2:59`
+- 出力:
+  - `LOADED:4`
+  - `TOK:1:1:0`
+  - `TOK:2:1:0`
+  - `TOK:3:2:42`
+  - `TOK:6:2:0`
