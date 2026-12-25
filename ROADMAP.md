@@ -12,7 +12,7 @@
 - [x] 字句解析（Lexer）と構文解析（Parser）の整理
 - [x] 2パス設計（Pass 1: シンボル収集 / Pass 2: C99 コード生成）
 - [x] `var` 宣言（`integer`, `char`, `boolean` 等）と代入文
-- [ ] 四則演算・比較演算・論理演算
+- [x] 四則演算・比較演算・論理演算
 - [ ] 制御構文（`if` / `then` / `else`, `while` / `do`, `begin` / `end`）
 - [ ] 基本入出力の拡充（`write`, `writeln`, 画面座標指定など）
 
