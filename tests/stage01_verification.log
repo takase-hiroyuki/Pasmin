@@ -1,0 +1,16 @@
+# Stage 01 Verification Log (pas2c_stage01.py)
+Date: 2026-12-25
+Target: pas2c_stage01.py tokenize()
+
+## Verification Items & Results
+- S1 PASS: コメントスキップ（{ ... } および複数行 (* ... *)）と後続トークンの行番号加算
+- S2 PASS: キーワード判定（大文字・小文字混在、KEYWORDS 全19語）
+- S3 PASS: 識別子判定（var1, _foo など）
+- S4 PASS: 1文字リテラル（'A' -> 65, '''' -> 39）
+- S5 PASS: 文字列リテラル（'hello', 'it''s' -> "it's"）
+- S6 PASS: 2文字演算子（:=, <>, <=, >=）、整数、1文字記号
+- S7 PASS: 未閉鎖コメント { の例外検出（Line 2: Unclosed comment '{'）
+- S8 PASS: 未閉鎖コメント (* の例外検出（Line 2: Unclosed comment '(*'）
+
+## Summary
+8/8 PASS (Raw output confirmed on PowerShell)
