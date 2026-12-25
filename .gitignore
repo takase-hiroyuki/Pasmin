@@ -2,3 +2,4 @@
 *.o
 *.out
 hello_xy
+__pycache__/
