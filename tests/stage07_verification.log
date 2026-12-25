@@ -1,0 +1,28 @@
+# Stage 07 Verification Log (pas2c_stage07.py)
+Date: 2026-12-25
+Target: pas2c_stage07.py (1D array, fixed-size string, non-ASCII literal rejection)
+
+## Verification Items & Results (Unit Tests: compile_src)
+- X1 PASS: 1次元配列（下限 0・下限 1）の宣言（static int a[10]; / static char c[5]; を出力）
+- X2 PASS: 配列要素への代入と参照（下限オフセット補正 a[(i - 0)] = 42; / c[(i - 1)] = 65; / printf("%d", a[(i - 0)]); を出力）
+- X3 PASS: 固定長 string 型の宣言と代入・出力（static char s[256]; / snprintf(s, sizeof(s), "%s", "hello"); / fputs(s, stdout); を出力）
+- X4 PASS (Line 1: Array lower bound (5) > upper bound (2)): 配列宣言で下限 > 上限の検出
+- X5 PASS (Line 1: Variable 'i' is not an array): 配列でない変数への添字アクセスの検出
+- X6 PASS (Line 1: Array variable 'a' requires an index): 配列変数への添字なし代入の検出
+- X7 PASS (Line 1: Type mismatch assigning 'integer' to string variable 's'): string 変数への整数値代入の検出
+- X8 PASS (Line 1: Non-ASCII character is not supported in string/char literal): 文字列リテラルへの非 ASCII（全角）文字混入の検出
+- X9 PASS (Line 1: Non-ASCII character is not supported in string/char literal): 文字リテラルへの非 ASCII（全角）文字混入の検出
+
+## Summary
+9/9 PASS (Raw output confirmed on PowerShell)
+
+## GCC Compile & Execution Verification (stage07_demo.c)
+- Command: python .\pas2c_stage07.py | Set-Content -Path .\stage07_demo.c -Encoding Ascii
+- Compile: gcc -std=c99 -Wall -Wextra stage07_demo.c -o stage07_demo.exe
+  - Warning: 'gotoxy' defined but not used [-Wunused-function] (エラーなし)
+  - GCC LASTEXITCODE: 0
+- Execute: .\stage07_demo.exe
+  - Output:
+    42
+    hello
+  - RUN LASTEXITCODE: 0

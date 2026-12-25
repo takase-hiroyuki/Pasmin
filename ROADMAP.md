@@ -18,7 +18,7 @@
 
 ## Stage 2: 手続き・関数とデータ構造
 - [x] `procedure` / `function` 定義と呼び出し（引数・戻り値・ローカル変数）
-- [ ] `array`（配列）および `string` の最小サポート
+- [x] `array`（配列）および `string` の最小サポート
 - [ ] `for` ループや `repeat` / `until` の追加
 
 ## Stage 3: テスト自動化とマルチ環境対応
