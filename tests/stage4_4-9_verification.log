@@ -1,0 +1,34 @@
+# Stage 4-9 Verification Log
+Target: 制御構文（if, while, for, repeat, begin/end）の C99 出力（parser_step9.pmin）
+
+## 1. 事前仕様確認（pas2c_stage10.py 396〜470行目）
+- `begin ... end`: `parse_compound_stmt()`
+- `if cond then then_stmt [else else_stmt]`
+- `while cond do body`
+- `for var := start (to | downto) end do body`
+- `repeat stmts... until cond`
+- 代入文: `IDENT := expr`（配列要素 `a[i] := expr` は 4-9 最小構成では対象外）
+
+## 2. 4-9 での実装範囲（最小構成）
+- ベース: `parser_step8.pmin`（`parse_expr` 群は再利用、`pas2c_stage10.py` のプロトタイプ出力により相互再帰対応済み）
+- `parse_stmt()` と `parse_compound_stmt()` を追加し、以下の C99 構文を直接出力する:
+  - `if (cond) stmt [else stmt]`
+  - `while (cond) stmt`
+  - `for (var = start; var <= end; var++) stmt`（`downto` は `>=` と `var--`）
+  - `do { stmts } while (!(cond));`
+  - `{ stmts }`（`begin ... end`）
+
+## 3. 実装・動作確認結果（parser_step9.pmin）
+- ベース: `parser_step8.pmin` をコピーして `parser_step9.pmin` を作成
+- 追加・修正:
+  - `tok_eq_str6` を `tok_eq_str5` と同じ配列名（`tok_slen`, `tok_spos`）・境界チェック付きで追加（`downto` と `repeat` 用）
+  - `parse_stmt()` および `parse_compound_stmt()` を追加
+  - `parse_program()` 本体の `begin ... end` 解析を `parse_compound_stmt()` 呼び出しに置換
+- 行数: `843 parser_step9.pmin`
+- コンパイル: `pas2c_stage10.py` + `cc -std=c99 -O2 -Wall -Wextra` 成功（警告は未使用変数 `rhs_idx`, `lhs_idx`、未使用関数 `gotoxy`, `readkey` のみ）
+- 出力 C99 の実行確認: `EXIT:0`（警告なし）
+
+## 4. 実装後のトークン数実測（上限 `65536`）
+- `lexer_step5.pmin: 422 lines, 13430 bytes, 2688 tokens (4.10% of 65536)`
+- `parser_step9.pmin: 843 lines, 23675 bytes, 4808 tokens (7.34% of 65536)`
+- `TOTAL: 7496 tokens (11.44% of 65536)`
