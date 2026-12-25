@@ -1,0 +1,43 @@
+# Stage 4-7 Verification Log
+Target: program / var 宣言と代入文の構文解析・C99 出力（parser_step7.pmin）
+
+## 1. 事前仕様確認（pas2c_stage10.py）
+- `parse_program`（269〜292行目）:
+  - `KW 'program'` -> `IDENT` -> 省略可 `(...)` -> `;`
+  - `parse_var_decls()` -> （4-10 で `procedure`/`function`） -> `parse_compound_stmt()` -> `.`
+- `parse_var_decls`（194〜209行目）:
+  - 先頭が `KW 'var'` の場合のみ処理（省略可）
+  - `IDENT` を `,` 区切りで列挙 -> `:` -> `parse_type()` -> `;` を繰り返す
+- `parse_compound_stmt`（295〜306行目）:
+  - `KW 'begin'` -> `;` で区切られた文（空文は読み飛ばす） -> `KW 'end'`
+- `parse_stmt` の代入文（451〜464行目）:
+  - `IDENT` の後に `:=` が来る場合: `('assign', name, expr, line)`
+  - `IDENT` の後に `[` が来る場合: `('assign_index', name, idx, expr, line)`
+
+## 2. 上限 `65536` に対するトークン数・サイズ実測（`pas2c_stage10.tokenize`）
+- `lexer_step5.pmin: 422 lines, 13430 bytes, 2688 tokens (4.10% of 65536)`
+- `parser_step6.pmin: 231 lines, 6829 bytes, 1251 tokens (1.91% of 65536)`
+- 合計: `3939 tokens (6.01% of 65536)`
+
+## 3. 4-7 での実装範囲（最小構成）
+- ベース: `parser_step6.pmin`（固定長配列・`str_pool` 上限 `65536`）
+- 対象: `program` ヘッダ、`var` 宣言（`integer` / `char` / `boolean`）、`begin`〜`end.`、単純代入文（右辺は 4-7 では整数リテラル `INT` または識別子 `IDENT` の最小構成とし、四則演算・比較・論理演算は 4-8 で拡張）
+- 出力: 最小の C99 ソース（`#include <stdio.h>`, `int main(void) { ... return 0; }`）
+
+## 4. 実装・動作確認結果（parser_step7.pmin）
+- 行数: `494 parser_step7.pmin`
+- コンパイル: `pas2c_stage10.py` + `cc -std=c99 -O2 -Wall -Wextra` 成功（警告は未使用関数 `gotoxy`, `readkey` のみ）
+- 最小テスト出力（C99）:
+  - `#include <stdio.h>`
+  - `int main(void) {`
+  - `    int x;`
+  - `    int y;`
+  - `    x = 42;`
+  - `    y = x;`
+  - `    return 0;`
+  - `}`
+
+## 5. 実装後のトークン数実測（上限 `65536`）
+- `lexer_step5.pmin: 422 lines, 13430 bytes, 2688 tokens (4.10% of 65536)`
+- `parser_step7.pmin: 494 lines, 14305 bytes, 2895 tokens (4.42% of 65536)`
+- `TOTAL: 5583 tokens (8.52% of 65536)`
