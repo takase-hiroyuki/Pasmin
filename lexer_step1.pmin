@@ -1,0 +1,22 @@
+program lexer_step1;
+var
+    ch: integer;
+    line: integer;
+begin
+    line := 1;
+    ch := getchar();
+    while ch <> -1 do
+    begin
+        if ch = 10 then
+            line := line + 1
+        else if (ch = 32) or (ch = 9) or (ch = 13) then
+            line := line
+        else
+        begin
+            write(line);
+            write(':');
+            writeln(ch);
+        end;
+        ch := getchar();
+    end;
+end.
