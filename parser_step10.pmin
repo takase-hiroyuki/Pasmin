@@ -1,0 +1,1035 @@
+program parser_step7;
+var
+    MAX_TOK: integer;
+    MAX_STR: integer;
+    TK_EOF: integer;
+    TK_KW: integer;
+    TK_IDENT: integer;
+    TK_INT: integer;
+    TK_CHAR: integer;
+    TK_STR: integer;
+    TK_SYM1: integer;
+    TK_SYM2: integer;
+
+    tok_kind: array[0..65535] of integer;
+    tok_line: array[0..65535] of integer;
+    tok_ival: array[0..65535] of integer;
+    tok_spos: array[0..65535] of integer;
+    tok_slen: array[0..65535] of integer;
+    str_pool: array[0..65535] of integer;
+    tok_count: integer;
+    str_pos: integer;
+    pos: integer;
+    err: integer;
+
+    ch: integer;
+    kind_buf: array[0..15] of integer;
+    klen: integer;
+    lno: integer;
+    val_buf: array[0..255] of integer;
+    vlen: integer;
+    kind_id: integer;
+    ival: integer;
+    i: integer;
+    spos: integer;
+
+    name_spos: array[0..1023] of integer;
+    name_slen: array[0..1023] of integer;
+    name_cnt: integer;
+    t_idx: integer;
+    lhs_idx: integer;
+    rhs_idx: integer;
+
+function eq_kind2(a: integer; b: integer): boolean;
+begin
+    eq_kind2 := (klen = 2) and (kind_buf[0] = a) and (kind_buf[1] = b);
+end;
+
+function eq_kind3(a: integer; b: integer; c: integer): boolean;
+begin
+    eq_kind3 := (klen = 3) and (kind_buf[0] = a) and (kind_buf[1] = b) and (kind_buf[2] = c);
+end;
+
+function eq_kind4(a: integer; b: integer; c: integer; d: integer): boolean;
+begin
+    eq_kind4 := (klen = 4) and (kind_buf[0] = a) and (kind_buf[1] = b) and (kind_buf[2] = c) and (kind_buf[3] = d);
+end;
+
+function eq_kind5(a: integer; b: integer; c: integer; d: integer; e: integer): boolean;
+begin
+    eq_kind5 := (klen = 5) and (kind_buf[0] = a) and (kind_buf[1] = b) and (kind_buf[2] = c) and (kind_buf[3] = d) and (kind_buf[4] = e);
+end;
+
+function peek(): integer;
+begin
+    if pos < tok_count then
+        peek := tok_kind[pos]
+    else
+        peek := TK_EOF;
+end;
+
+function eat(expected_kind: integer): integer;
+var
+    k: integer;
+    ln: integer;
+begin
+    k := peek();
+    if k <> expected_kind then
+    begin
+        if pos < tok_count then
+            ln := tok_line[pos]
+        else
+            ln := 0;
+        write('ERR:');
+        write(ln);
+        write(':Expected kind ');
+        write(expected_kind);
+        write(', got ');
+        writeln(k);
+        err := 1;
+        eat := -1;
+    end
+    else
+    begin
+        eat := pos;
+        pos := pos + 1;
+    end;
+end;
+
+function tok_eq_str8(idx: integer; a: integer; b: integer; c: integer; d: integer; e: integer; f: integer; g: integer; h: integer): boolean;
+var
+    sp: integer;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 8) then
+        tok_eq_str8 := false
+    else
+    begin
+        sp := tok_spos[idx];
+        tok_eq_str8 := (str_pool[sp] = a) and (str_pool[sp + 1] = b) and (str_pool[sp + 2] = c) and (str_pool[sp + 3] = d) and (str_pool[sp + 4] = e) and (str_pool[sp + 5] = f) and (str_pool[sp + 6] = g) and (str_pool[sp + 7] = h);
+    end;
+end;
+
+function tok_eq_str9(idx: integer; a: integer; b: integer; c: integer; d: integer; e: integer; f: integer; g: integer; h: integer; i: integer): boolean;
+var
+    sp: integer;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 9) then
+        tok_eq_str9 := false
+    else
+    begin
+        sp := tok_spos[idx];
+        tok_eq_str9 := (str_pool[sp] = a) and (str_pool[sp + 1] = b) and (str_pool[sp + 2] = c) and (str_pool[sp + 3] = d) and (str_pool[sp + 4] = e) and (str_pool[sp + 5] = f) and (str_pool[sp + 6] = g) and (str_pool[sp + 7] = h) and (str_pool[sp + 8] = i);
+    end;
+end;
+
+procedure put_tok_str(idx: integer);
+var
+    j: integer;
+    sp: integer;
+    sl: integer;
+begin
+    sp := tok_spos[idx];
+    sl := tok_slen[idx];
+    j := 0;
+    while j < sl do
+    begin
+        putchar(str_pool[sp + j]);
+        j := j + 1;
+    end;
+end;
+
+function tok_eq_str1(idx: integer; a: integer): boolean;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 1) then
+        tok_eq_str1 := false
+    else
+        tok_eq_str1 := (str_pool[tok_spos[idx]] = a);
+end;
+
+function tok_eq_str2(idx: integer; a: integer; b: integer): boolean;
+var
+    sp: integer;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 2) then
+        tok_eq_str2 := false
+    else
+    begin
+        sp := tok_spos[idx];
+        tok_eq_str2 := (str_pool[sp] = a) and (str_pool[sp + 1] = b);
+    end;
+end;
+
+function tok_eq_str3(idx: integer; a: integer; b: integer; c: integer): boolean;
+var
+    sp: integer;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 3) then
+        tok_eq_str3 := false
+    else
+    begin
+        sp := tok_spos[idx];
+        tok_eq_str3 := (str_pool[sp] = a) and (str_pool[sp + 1] = b) and (str_pool[sp + 2] = c);
+    end;
+end;
+
+function tok_eq_str4(idx: integer; a: integer; b: integer; c: integer; d: integer): boolean;
+var
+    sp: integer;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 4) then
+        tok_eq_str4 := false
+    else
+    begin
+        sp := tok_spos[idx];
+        tok_eq_str4 := (str_pool[sp] = a) and (str_pool[sp + 1] = b) and (str_pool[sp + 2] = c) and (str_pool[sp + 3] = d);
+    end;
+end;
+
+function tok_eq_str5(idx: integer; a: integer; b: integer; c: integer; d: integer; e: integer): boolean;
+var
+    sp: integer;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 5) then
+        tok_eq_str5 := false
+    else
+    begin
+        sp := tok_spos[idx];
+        tok_eq_str5 := (str_pool[sp] = a) and (str_pool[sp + 1] = b) and (str_pool[sp + 2] = c) and (str_pool[sp + 3] = d) and (str_pool[sp + 4] = e);
+    end;
+end;
+
+function tok_eq_str6(idx: integer; a: integer; b: integer; c: integer; d: integer; e: integer; f: integer): boolean;
+var
+    sp: integer;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 6) then
+        tok_eq_str6 := false
+    else
+    begin
+        sp := tok_spos[idx];
+        tok_eq_str6 := (str_pool[sp] = a) and (str_pool[sp + 1] = b) and (str_pool[sp + 2] = c) and (str_pool[sp + 3] = d) and (str_pool[sp + 4] = e) and (str_pool[sp + 5] = f);
+    end;
+end;
+
+function tok_eq_str7(idx: integer; a: integer; b: integer; c: integer; d: integer; e: integer; f: integer; g: integer): boolean;
+var
+    sp: integer;
+begin
+    if (idx < 0) or (tok_slen[idx] <> 7) then
+        tok_eq_str7 := false
+    else
+    begin
+        sp := tok_spos[idx];
+        tok_eq_str7 := (str_pool[sp] = a) and (str_pool[sp + 1] = b) and (str_pool[sp + 2] = c) and (str_pool[sp + 3] = d) and (str_pool[sp + 4] = e) and (str_pool[sp + 5] = f) and (str_pool[sp + 6] = g);
+    end;
+end;
+
+procedure parse_var_decls();
+var
+    j: integer;
+    k: integer;
+    sp: integer;
+    sl: integer;
+    type_idx: integer;
+    is_int: boolean;
+    is_char: boolean;
+    is_bool: boolean;
+begin
+    if (peek() = TK_KW) and tok_eq_str3(pos, 118, 97, 114) then
+    begin
+        pos := pos + 1;
+        while (peek() = TK_IDENT) and (err = 0) do
+        begin
+            name_cnt := 0;
+            j := eat(TK_IDENT);
+            if err = 0 then
+            begin
+                name_spos[name_cnt] := tok_spos[j];
+                name_slen[name_cnt] := tok_slen[j];
+                name_cnt := name_cnt + 1;
+            end;
+            while (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 44) do
+            begin
+                pos := pos + 1;
+                j := eat(TK_IDENT);
+                if err = 0 then
+                begin
+                    name_spos[name_cnt] := tok_spos[j];
+                    name_slen[name_cnt] := tok_slen[j];
+                    name_cnt := name_cnt + 1;
+                end;
+            end;
+            if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 58) then
+                pos := pos + 1
+            else if err = 0 then
+            begin
+                writeln('ERR:Expected :');
+                err := 1;
+            end;
+
+            type_idx := eat(TK_KW);
+            if err = 0 then
+            begin
+                is_int := tok_eq_str7(type_idx, 105, 110, 116, 101, 103, 101, 114);
+                is_char := tok_eq_str4(type_idx, 99, 104, 97, 114);
+                is_bool := tok_eq_str7(type_idx, 98, 111, 111, 108, 101, 97, 110);
+                if (not is_int) and (not is_char) and (not is_bool) then
+                begin
+                    writeln('ERR:Unsupported type');
+                    err := 1;
+                end;
+            end;
+
+            if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+                pos := pos + 1
+            else if err = 0 then
+            begin
+                writeln('ERR:Expected ; after var decl');
+                err := 1;
+            end;
+
+            if err = 0 then
+            begin
+                j := 0;
+                while j < name_cnt do
+                begin
+                    if is_int then write('    int ')
+                    else if is_char then write('    char ')
+                    else write('    int ');
+                    sp := name_spos[j];
+                    sl := name_slen[j];
+                    k := 0;
+                    while k < sl do
+                    begin
+                        putchar(str_pool[sp + k]);
+                        k := k + 1;
+                    end;
+                    writeln(';');
+                    j := j + 1;
+                end;
+            end;
+        end;
+    end;
+end;
+
+
+procedure parse_factor();
+var
+    idx: integer;
+begin
+    if (peek() = TK_SYM1) and tok_eq_str1(pos, 40) then
+    begin
+        pos := pos + 1;
+        write('(');
+        parse_expr();
+        if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 41) then
+        begin
+            pos := pos + 1;
+            write(')');
+        end
+        else if err = 0 then
+        begin
+            writeln('ERR:Expected )');
+            err := 1;
+        end;
+    end
+    else if (peek() = TK_KW) and tok_eq_str3(pos, 110, 111, 116) then
+    begin
+        pos := pos + 1;
+        write('(!');
+        parse_factor();
+        write(')');
+    end
+    else if (peek() = TK_SYM1) and tok_eq_str1(pos, 43) then
+    begin
+        pos := pos + 1;
+        write('(+');
+        parse_factor();
+        write(')');
+    end
+    else if (peek() = TK_SYM1) and tok_eq_str1(pos, 45) then
+    begin
+        pos := pos + 1;
+        write('(-');
+        parse_factor();
+        write(')');
+    end
+    else if peek() = TK_INT then
+    begin
+        idx := eat(TK_INT);
+        write(tok_ival[idx]);
+    end
+    else if peek() = TK_CHAR then
+    begin
+        idx := eat(TK_CHAR);
+        write(tok_ival[idx]);
+    end
+    else if (peek() = TK_KW) and tok_eq_str4(pos, 116, 114, 117, 101) then
+    begin
+        pos := pos + 1;
+        write('1');
+    end
+    else if (peek() = TK_KW) and tok_eq_str5(pos, 102, 97, 108, 115, 101) then
+    begin
+        pos := pos + 1;
+        write('0');
+    end
+    else if peek() = TK_IDENT then
+    begin
+        idx := eat(TK_IDENT);
+        put_tok_str(idx);
+    end
+    else
+    begin
+        writeln('ERR:Unexpected token in factor');
+        err := 1;
+    end;
+end;
+
+procedure parse_term();
+var
+    cont: boolean;
+begin
+    parse_factor();
+    cont := (err = 0);
+    while cont do
+    begin
+        if (peek() = TK_SYM1) and tok_eq_str1(pos, 42) then
+        begin
+            pos := pos + 1;
+            write(' * ');
+            parse_factor();
+        end
+        else if (peek() = TK_KW) and tok_eq_str3(pos, 100, 105, 118) then
+        begin
+            pos := pos + 1;
+            write(' / ');
+            parse_factor();
+        end
+        else if (peek() = TK_KW) and tok_eq_str3(pos, 109, 111, 100) then
+        begin
+            pos := pos + 1;
+            write(' % ');
+            parse_factor();
+        end
+        else if (peek() = TK_KW) and tok_eq_str3(pos, 97, 110, 100) then
+        begin
+            pos := pos + 1;
+            write(' && ');
+            parse_factor();
+        end
+        else
+            cont := false;
+        if err <> 0 then cont := false;
+    end;
+end;
+
+procedure parse_simple_expr();
+var
+    cont: boolean;
+begin
+    parse_term();
+    cont := (err = 0);
+    while cont do
+    begin
+        if (peek() = TK_SYM1) and tok_eq_str1(pos, 43) then
+        begin
+            pos := pos + 1;
+            write(' + ');
+            parse_term();
+        end
+        else if (peek() = TK_SYM1) and tok_eq_str1(pos, 45) then
+        begin
+            pos := pos + 1;
+            write(' - ');
+            parse_term();
+        end
+        else if (peek() = TK_KW) and tok_eq_str2(pos, 111, 114) then
+        begin
+            pos := pos + 1;
+            write(' || ');
+            parse_term();
+        end
+        else
+            cont := false;
+        if err <> 0 then cont := false;
+    end;
+end;
+
+procedure parse_expr();
+begin
+    parse_simple_expr();
+    if err = 0 then
+    begin
+        if (peek() = TK_SYM1) and tok_eq_str1(pos, 61) then
+        begin
+            pos := pos + 1;
+            write(' == ');
+            parse_simple_expr();
+        end
+        else if (peek() = TK_SYM2) and tok_eq_str2(pos, 60, 62) then
+        begin
+            pos := pos + 1;
+            write(' != ');
+            parse_simple_expr();
+        end
+        else if (peek() = TK_SYM1) and tok_eq_str1(pos, 60) then
+        begin
+            pos := pos + 1;
+            write(' < ');
+            parse_simple_expr();
+        end
+        else if (peek() = TK_SYM2) and tok_eq_str2(pos, 60, 61) then
+        begin
+            pos := pos + 1;
+            write(' <= ');
+            parse_simple_expr();
+        end
+        else if (peek() = TK_SYM1) and tok_eq_str1(pos, 62) then
+        begin
+            pos := pos + 1;
+            write(' > ');
+            parse_simple_expr();
+        end
+        else if (peek() = TK_SYM2) and tok_eq_str2(pos, 62, 61) then
+        begin
+            pos := pos + 1;
+            write(' >= ');
+            parse_simple_expr();
+        end;
+    end;
+end;
+
+
+procedure parse_stmt();
+var
+    vidx: integer;
+    is_downto: boolean;
+    cont: boolean;
+begin
+    if (peek() = TK_KW) and tok_eq_str5(pos, 98, 101, 103, 105, 110) then
+    begin
+        parse_compound_stmt();
+    end
+    else if (peek() = TK_KW) and tok_eq_str2(pos, 105, 102) then
+    begin
+        pos := pos + 1;
+        write('if (');
+        parse_expr();
+        if (err = 0) and (peek() = TK_KW) and tok_eq_str4(pos, 116, 104, 101, 110) then
+        begin
+            pos := pos + 1;
+            writeln(')');
+            parse_stmt();
+            if (err = 0) and (peek() = TK_KW) and tok_eq_str4(pos, 101, 108, 115, 101) then
+            begin
+                pos := pos + 1;
+                writeln('else');
+                parse_stmt();
+            end;
+        end
+        else if err = 0 then
+        begin
+            writeln('ERR:Expected then');
+            err := 1;
+        end;
+    end
+    else if (peek() = TK_KW) and tok_eq_str5(pos, 119, 104, 105, 108, 101) then
+    begin
+        pos := pos + 1;
+        write('while (');
+        parse_expr();
+        if (err = 0) and (peek() = TK_KW) and tok_eq_str2(pos, 100, 111) then
+        begin
+            pos := pos + 1;
+            writeln(')');
+            parse_stmt();
+        end
+        else if err = 0 then
+        begin
+            writeln('ERR:Expected do');
+            err := 1;
+        end;
+    end
+    else if (peek() = TK_KW) and tok_eq_str3(pos, 102, 111, 114) then
+    begin
+        pos := pos + 1;
+        vidx := eat(TK_IDENT);
+        if err = 0 then
+        begin
+            if (peek() = TK_SYM2) and tok_eq_str2(pos, 58, 61) then
+            begin
+                pos := pos + 1;
+                write('for (');
+                put_tok_str(vidx);
+                write(' = ');
+                parse_expr();
+                is_downto := false;
+                if (err = 0) and (peek() = TK_KW) and tok_eq_str2(pos, 116, 111) then
+                    pos := pos + 1
+                else if (err = 0) and (peek() = TK_KW) and tok_eq_str6(pos, 100, 111, 119, 110, 116, 111) then
+                begin
+                    pos := pos + 1;
+                    is_downto := true;
+                end
+                else if err = 0 then
+                begin
+                    writeln('ERR:Expected to or downto');
+                    err := 1;
+                end;
+                if err = 0 then
+                begin
+                    write('; ');
+                    put_tok_str(vidx);
+                    if is_downto then write(' >= ') else write(' <= ');
+                    parse_expr();
+                    if (err = 0) and (peek() = TK_KW) and tok_eq_str2(pos, 100, 111) then
+                    begin
+                        pos := pos + 1;
+                        write('; ');
+                        put_tok_str(vidx);
+                        if is_downto then writeln('--)') else writeln('++)');
+                        parse_stmt();
+                    end
+                    else if err = 0 then
+                    begin
+                        writeln('ERR:Expected do');
+                        err := 1;
+                    end;
+                end;
+            end
+            else
+            begin
+                writeln('ERR:Expected :=');
+                err := 1;
+            end;
+        end;
+    end
+    else if (peek() = TK_KW) and tok_eq_str6(pos, 114, 101, 112, 101, 97, 116) then
+    begin
+        pos := pos + 1;
+        writeln('do {');
+        cont := (err = 0);
+        while cont do
+        begin
+            if (peek() = TK_KW) and tok_eq_str5(pos, 117, 110, 116, 105, 108) then
+                cont := false
+            else if peek() = TK_EOF then
+            begin
+                writeln('ERR:Expected until');
+                err := 1;
+                cont := false;
+            end
+            else if (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+                pos := pos + 1
+            else
+            begin
+                parse_stmt();
+                if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+                    pos := pos + 1;
+            end;
+            if err <> 0 then cont := false;
+        end;
+        if (err = 0) and (peek() = TK_KW) and tok_eq_str5(pos, 117, 110, 116, 105, 108) then
+        begin
+            pos := pos + 1;
+            write('} while (!(');
+            parse_expr();
+            writeln('));');
+        end;
+    end
+    else if peek() = TK_IDENT then
+    begin
+        vidx := eat(TK_IDENT);
+        if (err = 0) and (peek() = TK_SYM2) and tok_eq_str2(pos, 58, 61) then
+        begin
+            pos := pos + 1;
+            put_tok_str(vidx);
+            write(' = ');
+            parse_expr();
+            writeln(';');
+        end
+        else if err = 0 then
+        begin
+            writeln('ERR:Expected :=');
+            err := 1;
+        end;
+    end
+    else
+    begin
+        writeln('ERR:Unexpected statement');
+        err := 1;
+    end;
+end;
+
+procedure parse_compound_stmt();
+var
+    cont: boolean;
+begin
+    if (peek() = TK_KW) and tok_eq_str5(pos, 98, 101, 103, 105, 110) then
+    begin
+        pos := pos + 1;
+        writeln('{');
+        cont := (err = 0);
+        while cont do
+        begin
+            if (peek() = TK_KW) and tok_eq_str3(pos, 101, 110, 100) then
+                cont := false
+            else if peek() = TK_EOF then
+            begin
+                writeln('ERR:Expected end');
+                err := 1;
+                cont := false;
+            end
+            else if (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+                pos := pos + 1
+            else
+            begin
+                parse_stmt();
+                if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+                    pos := pos + 1;
+            end;
+            if err <> 0 then cont := false;
+        end;
+        if (err = 0) and (peek() = TK_KW) and tok_eq_str3(pos, 101, 110, 100) then
+        begin
+            pos := pos + 1;
+            writeln('}');
+        end;
+    end
+    else
+    begin
+        writeln('ERR:Expected begin');
+        err := 1;
+    end;
+end;
+
+procedure skip_compound_stmt();
+var
+    depth: integer;
+begin
+    if (peek() = TK_KW) and tok_eq_str5(pos, 98, 101, 103, 105, 110) then
+    begin
+        pos := pos + 1;
+        depth := 1;
+        while (depth > 0) and (peek() <> TK_EOF) do
+        begin
+            if (peek() = TK_KW) and tok_eq_str5(pos, 98, 101, 103, 105, 110) then
+                depth := depth + 1
+            else if (peek() = TK_KW) and tok_eq_str3(pos, 101, 110, 100) then
+                depth := depth - 1;
+            pos := pos + 1;
+        end;
+    end;
+end;
+
+procedure skip_var_decls();
+begin
+    while (peek() = TK_KW) and tok_eq_str3(pos, 118, 97, 114) do
+    begin
+        pos := pos + 1;
+        while (peek() <> TK_EOF) and (not ((peek() = TK_KW) and (tok_eq_str5(pos, 98, 101, 103, 105, 110) or tok_eq_str9(pos, 112, 114, 111, 99, 101, 100, 117, 114, 101) or tok_eq_str8(pos, 102, 117, 110, 99, 116, 105, 111, 110)))) do
+            pos := pos + 1;
+    end;
+end;
+
+procedure emit_sub_header(is_proto: boolean);
+var
+    is_func: boolean;
+    name_idx: integer;
+    has_param: boolean;
+    p_start: integer;
+    p_end: integer;
+    k: integer;
+    t_idx_p: integer;
+    ret_idx: integer;
+begin
+    is_func := (peek() = TK_KW) and tok_eq_str8(pos, 102, 117, 110, 99, 116, 105, 111, 110);
+    pos := pos + 1;
+    name_idx := eat(TK_IDENT);
+    has_param := false;
+    p_start := pos;
+    p_end := pos;
+
+    if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 40) then
+    begin
+        pos := pos + 1;
+        if (peek() = TK_SYM1) and tok_eq_str1(pos, 41) then
+            pos := pos + 1
+        else
+        begin
+            has_param := true;
+            p_start := pos;
+            while (peek() <> TK_EOF) and (not ((peek() = TK_SYM1) and tok_eq_str1(pos, 41))) do
+                pos := pos + 1;
+            p_end := pos;
+            if (peek() = TK_SYM1) and tok_eq_str1(pos, 41) then
+                pos := pos + 1;
+        end;
+    end;
+
+    ret_idx := -1;
+    if is_func then
+    begin
+        if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 58) then
+            pos := pos + 1;
+        ret_idx := eat(TK_KW);
+    end;
+
+    if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+        pos := pos + 1;
+
+    if err = 0 then
+    begin
+        if is_func then
+        begin
+            write('static ');
+            if tok_eq_str7(ret_idx, 105, 110, 116, 101, 103, 101, 114) then
+                write('int ')
+            else if tok_eq_str7(ret_idx, 98, 111, 111, 108, 101, 97, 110) then
+                write('int ')
+            else
+                put_tok_str(ret_idx);
+        end
+        else
+            write('static void ');
+
+        put_tok_str(name_idx);
+        write('(');
+
+        if not has_param then
+            write('void')
+        else
+        begin
+            k := p_start;
+            while k < p_end do
+            begin
+                t_idx_p := k;
+                while (t_idx_p < p_end) and (not ((tok_kind[t_idx_p] = TK_SYM1) and tok_eq_str1(t_idx_p, 58))) do
+                    t_idx_p := t_idx_p + 1;
+                if t_idx_p + 1 < p_end then
+                begin
+                    if k > p_start then
+                        write(', ');
+                    if tok_eq_str7(t_idx_p + 1, 105, 110, 116, 101, 103, 101, 114) then
+                        write('int ')
+                    else if tok_eq_str7(t_idx_p + 1, 98, 111, 111, 108, 101, 97, 110) then
+                        write('int ')
+                    else
+                    begin
+                        put_tok_str(t_idx_p + 1);
+                        write(' ');
+                    end;
+                    put_tok_str(k);
+                end;
+                k := t_idx_p + 2;
+                if (k < p_end) and (tok_kind[k] = TK_SYM1) and tok_eq_str1(k, 59) then
+                    k := k + 1;
+            end;
+        end;
+
+        if is_proto then
+            writeln(');')
+        else
+            writeln(') {');
+    end;
+end;
+
+procedure parse_program();
+var
+    is_func_body: boolean;
+begin
+    if (peek() = TK_KW) and tok_eq_str7(pos, 112, 114, 111, 103, 114, 97, 109) then
+        pos := pos + 1
+    else
+    begin
+        writeln('ERR:Expected program');
+        err := 1;
+    end;
+
+    if err = 0 then
+        t_idx := eat(TK_IDENT);
+
+    if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+        pos := pos + 1
+    else if err = 0 then
+    begin
+        writeln('ERR:Expected ; after program name');
+        err := 1;
+    end;
+
+    if err = 0 then
+    begin
+        writeln('#include <stdio.h>');
+        skip_var_decls();
+        while (err = 0) and (peek() = TK_KW) and (tok_eq_str9(pos, 112, 114, 111, 99, 101, 100, 117, 114, 101) or tok_eq_str8(pos, 102, 117, 110, 99, 116, 105, 111, 110)) do
+        begin
+            emit_sub_header(true);
+            skip_var_decls();
+            skip_compound_stmt();
+            if (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+                pos := pos + 1;
+        end;
+    end;
+
+    if err = 0 then
+    begin
+        pos := 0;
+        pos := pos + 1;
+        t_idx := eat(TK_IDENT);
+        pos := pos + 1;
+        parse_var_decls();
+        while (err = 0) and (peek() = TK_KW) and (tok_eq_str9(pos, 112, 114, 111, 99, 101, 100, 117, 114, 101) or tok_eq_str8(pos, 102, 117, 110, 99, 116, 105, 111, 110)) do
+        begin
+            is_func_body := tok_eq_str8(pos, 102, 117, 110, 99, 116, 105, 111, 110);
+            emit_sub_header(false);
+            if is_func_body then
+                writeln('    int _ret;');
+            parse_var_decls();
+            parse_compound_stmt();
+            if is_func_body then
+                writeln('    return _ret;');
+            writeln('}');
+            if (peek() = TK_SYM1) and tok_eq_str1(pos, 59) then
+                pos := pos + 1;
+        end;
+    end;
+
+    if err = 0 then
+    begin
+        writeln('int main(void) {');
+        parse_compound_stmt();
+    end;
+
+    if (err = 0) and (peek() = TK_SYM1) and tok_eq_str1(pos, 46) then
+        pos := pos + 1
+    else if err = 0 then
+    begin
+        writeln('ERR:Expected .');
+        err := 1;
+    end;
+
+    if err = 0 then
+    begin
+        writeln('    return 0;');
+        writeln('}');
+    end;
+end;
+
+begin
+    MAX_TOK := 65536;
+    MAX_STR := 65536;
+    TK_EOF := 0;
+    TK_KW := 1;
+    TK_IDENT := 2;
+    TK_INT := 3;
+    TK_CHAR := 4;
+    TK_STR := 5;
+    TK_SYM1 := 6;
+    TK_SYM2 := 7;
+    tok_count := 0;
+    str_pos := 0;
+    pos := 0;
+    err := 0;
+
+    ch := getchar();
+    while (ch <> -1) and (err = 0) do
+    begin
+        if (ch = 10) or (ch = 13) then
+            ch := getchar()
+        else
+        begin
+            klen := 0;
+            while (ch <> -1) and (ch <> 58) and (ch <> 10) do
+            begin
+                if klen < 16 then
+                begin
+                    kind_buf[klen] := ch;
+                    klen := klen + 1;
+                end;
+                ch := getchar();
+            end;
+
+            if ch = 58 then
+            begin
+                ch := getchar();
+                lno := 0;
+                while (ch >= 48) and (ch <= 57) do
+                begin
+                    lno := lno * 10 + (ch - 48);
+                    ch := getchar();
+                end;
+
+                if ch = 58 then
+                begin
+                    ch := getchar();
+                    vlen := 0;
+                    while (ch <> -1) and (ch <> 10) and (ch <> 13) do
+                    begin
+                        if vlen < 256 then
+                        begin
+                            val_buf[vlen] := ch;
+                            vlen := vlen + 1;
+                        end;
+                        ch := getchar();
+                    end;
+
+                    kind_id := TK_EOF;
+                    if eq_kind2(75, 87) then kind_id := TK_KW
+                    else if eq_kind5(73, 68, 69, 78, 84) then kind_id := TK_IDENT
+                    else if eq_kind3(73, 78, 84) then kind_id := TK_INT
+                    else if eq_kind4(67, 72, 65, 82) then kind_id := TK_CHAR
+                    else if eq_kind3(83, 84, 82) then kind_id := TK_STR
+                    else if eq_kind4(83, 89, 77, 49) then kind_id := TK_SYM1
+                    else if eq_kind4(83, 89, 77, 50) then kind_id := TK_SYM2;
+
+                    if kind_id <> TK_EOF then
+                    begin
+                        if tok_count >= MAX_TOK then
+                        begin
+                            write('ERR:'); write(lno); writeln(':Token array overflow');
+                            err := 1;
+                        end
+                        else if str_pos + vlen > MAX_STR then
+                        begin
+                            write('ERR:'); write(lno); writeln(':String pool overflow');
+                            err := 1;
+                        end
+                        else
+                        begin
+                            ival := 0;
+                            if (kind_id = TK_INT) or (kind_id = TK_CHAR) then
+                            begin
+                                i := 0;
+                                while i < vlen do
+                                begin
+                                    ival := ival * 10 + (val_buf[i] - 48);
+                                    i := i + 1;
+                                end;
+                            end;
+
+                            spos := str_pos;
+                            i := 0;
+                            while i < vlen do
+                            begin
+                                str_pool[str_pos] := val_buf[i];
+                                str_pos := str_pos + 1;
+                                i := i + 1;
+                            end;
+
+                            tok_kind[tok_count] := kind_id;
+                            tok_line[tok_count] := lno;
+                            tok_ival[tok_count] := ival;
+                            tok_spos[tok_count] := spos;
+                            tok_slen[tok_count] := vlen;
+                            tok_count := tok_count + 1;
+                        end;
+                    end;
+                end;
+            end;
+        end;
+    end;
+
+    if err = 0 then
+        parse_program();
+end.

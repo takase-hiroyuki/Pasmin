@@ -36,5 +36,5 @@
   - [x] 4-7: `program` / `var` 宣言と代入文の構文解析・C99 出力
   - [x] 4-8: 式パーサ（`expr` → `term` → `factor`）と四則・比較・論理演算の C99 出力
   - [x] 4-9: 制御構文（`if`, `while`, `for`, `repeat`, `begin`/`end`）の C99 出力
-  - [ ] 4-10: `procedure` / `function` と 2 パス化（プロトタイプ収集・C99 本体出力）
+  - [x] 4-10: `procedure` / `function` と 2 パス化（プロトタイプ収集・C99 本体出力）
 - [ ] `pas2c_stage0.py` によるブートストラップ検証

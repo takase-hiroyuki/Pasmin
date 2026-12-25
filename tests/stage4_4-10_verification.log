@@ -1,0 +1,40 @@
+# Stage 4-10 Verification Log
+Target: procedure / function と 2 パス化（プロトタイプ収集・C99 本体出力）（parser_step10.pmin）
+
+## 1. 事前仕様確認（pas2c_stage10.py 237〜282行目）
+- `parse_subroutine`:
+  - `kind`: `procedure` / `function`
+  - `name`: `IDENT`
+  - `params`: `parse_params()`
+  - `function` の場合のみ `: <ret_type>`
+  - `;` -> `parse_var_decls()` -> `parse_compound_stmt()` -> `;`
+- `parse_program`:
+  - グローバル `var` 宣言の後に `procedure` / `function` が続く間繰り返す
+
+## 2. 4-10 での実装範囲（最小構成）
+- ベース: `parser_step9.pmin`
+- 2 パス化:
+  - パス1: トークン列を走査し、`procedure` / `function` のシグネチャ（プロトタイプ宣言）を収集して出力
+  - パス2: 先頭へ巻き戻し（`pos := 0`）、グローバル変数宣言・サブルーチン本体・`main` 本体を C99 として出力
+
+## 3. emit_subroutine 仕様確認（pas2c_stage10.py 823〜849行目）
+- プロトタイプ宣言: `static <ret_c> <name>(<params_c>);`（引数なしは `void`）
+- 本体ヘッダ: `static <ret_c> <name>(<params_c>) {`
+- `function` のみ先頭で `<ret_c> _ret;`、末尾で `return _ret;`
+- ローカル変数は `static` なし（自動変数）で出力
+- `parser_step10.pmin` に `tok_eq_str8`（99行目）・`tok_eq_str9`（112行目）を追加済み
+
+## 4. 実装・動作確認結果（parser_step10.pmin）
+- ベース: `parser_step9.pmin` をコピーして `parser_step10.pmin` を作成
+- 追加・修正:
+  - `tok_eq_str8`（99行目）・`tok_eq_str9`（112行目）を追加
+  - `skip_compound_stmt`, `skip_var_decls`, `emit_sub_header` を追加
+  - `parse_program()` を 2 パス化（Pass 1 でプロトタイプ宣言を出力、`pos := 0` で巻き戻して Pass 2 でグローバル変数宣言・サブルーチン本体・`main` 本体を出力）
+- 行数: `1035 parser_step10.pmin`
+- コンパイル: `pas2c_stage10.py` + `cc -std=c99 -O2 -Wall -Wextra` 成功（警告は未使用変数 `rhs_idx`, `lhs_idx`、未使用関数 `gotoxy`, `readkey` のみ）
+- 出力 C99 の実行確認: `EXIT:0`（警告はテスト用 `main` から未呼び出しの `add`, `inc` のみ）
+
+## 5. 実装後のトークン数実測（上限 `65536`）
+- `lexer_step5.pmin: 422 lines, 13430 bytes, 2688 tokens (4.10% of 65536)`
+- `parser_step10.pmin: 1035 lines, 30023 bytes, 6292 tokens (9.60% of 65536)`
+- `TOTAL: 8980 tokens (13.70% of 65536)`
