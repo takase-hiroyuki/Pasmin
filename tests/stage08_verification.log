@@ -1,0 +1,28 @@
+# Stage 08 Verification Log (pas2c_stage08.py)
+Date: 2026-12-25
+Target: pas2c_stage08.py (for/to/downto, repeat/until)
+
+## Verification Items & Results (Unit Tests: compile_src)
+- Y1 PASS: for ... to ... do ループの C99 変換
+- Y2 PASS: for ... downto ... do ループの C99 変換
+- Y3 PASS: repeat ... until ... ループの C99 変換
+- Y4 PASS (Line 1: Expected 'to' or 'downto', got ('INT', 5, 1)): for 文における to / downto 欠落の検出
+- Y5 PASS (Line 1: Expected KW, got ('IDENT', 'i', 1)): for 文における構文エラーの検出
+- Y6 PASS (Line 1: Expected IDENT, got ('KW', 'to', 1)): for 文の制御変数欠落（to 出現）の検出
+- Y7 PASS (Line 1: Expected IDENT, got ('KW', 'downto', 1)): for 文の制御変数欠落（downto 出現）の検出
+- Y8 PASS (Line 1: Expected IDENT, got ('KW', 'end', 1)): ブロック内の識別子期待位置での end 出現の検出
+- Y9 PASS (Line 1: Expected IDENT, got ('KW', 'until', 1)): 識別子期待位置での until 出現の検出
+- Y10 PASS (Line 1: For loop variable 'c' must be integer): for ループ制御変数が integer 以外であることの検出
+
+## Summary
+10/10 PASS (Raw output confirmed on Fedora Asahi Remix: Linux fedora 7.3.9-400.asahi.fc45.aarch64+16k, Python 3.15.3)
+
+## GCC Compile & Execution Verification (make regress)
+- Compile: cc -std=c99 -O2 -Wall -Wextra -o hello_xy hello_xy.c
+- Compile: cc -std=c99 -O2 -Wall -Wextra -o loop_demo loop_demo.c
+  - Compiler: cc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
+  - Warning: 'gotoxy' defined but not used [-Wunused-function] (エラーなし)
+  - GCC LASTEXITCODE: 0
+- Regress:
+  - PASS: hello_xy
+  - PASS: loop_demo
