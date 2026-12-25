@@ -87,6 +87,8 @@ def tokenize(src):
             j = i
             while j < n and src[j].isdigit():
                 j += 1
+            if j < n and (src[j].isalpha() or src[j] == '_'):
+                raise SyntaxError(f"Line {line}: Invalid integer literal")
             tokens.append(('INT', int(src[i:j]), line))
             i = j
 

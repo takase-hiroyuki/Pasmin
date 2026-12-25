@@ -1,0 +1,332 @@
+program lexer_step4;
+var
+    ch: integer;
+    next_ch: integer;
+    line: integer;
+    done: integer;
+    err: integer;
+    val: integer;
+    buf: array[0..63] of integer;
+    blen: integer;
+    i: integer;
+    low: integer;
+    is_kw: integer;
+
+function is_alpha_or_us(c: integer): boolean;
+begin
+    is_alpha_or_us := ((c >= 65) and (c <= 90)) or ((c >= 97) and (c <= 122)) or (c = 95);
+end;
+
+function is_alnum_or_us(c: integer): boolean;
+begin
+    is_alnum_or_us := is_alpha_or_us(c) or ((c >= 48) and (c <= 57));
+end;
+
+function to_lower(c: integer): integer;
+begin
+    if (c >= 65) and (c <= 90) then
+        to_lower := c + 32
+    else
+        to_lower := c;
+end;
+
+function eq2(a: integer; b: integer): boolean;
+begin
+    eq2 := (blen = 2) and (to_lower(buf[0]) = a) and (to_lower(buf[1]) = b);
+end;
+
+function eq3(a: integer; b: integer; c: integer): boolean;
+begin
+    eq3 := (blen = 3) and (to_lower(buf[0]) = a) and (to_lower(buf[1]) = b) and (to_lower(buf[2]) = c);
+end;
+
+function eq4(a: integer; b: integer; c: integer; d: integer): boolean;
+begin
+    eq4 := (blen = 4) and (to_lower(buf[0]) = a) and (to_lower(buf[1]) = b) and (to_lower(buf[2]) = c) and (to_lower(buf[3]) = d);
+end;
+
+function eq5(a: integer; b: integer; c: integer; d: integer; e: integer): boolean;
+begin
+    eq5 := (blen = 5) and (to_lower(buf[0]) = a) and (to_lower(buf[1]) = b) and (to_lower(buf[2]) = c) and (to_lower(buf[3]) = d) and (to_lower(buf[4]) = e);
+end;
+
+function eq6(a: integer; b: integer; c: integer; d: integer; e: integer; f: integer): boolean;
+begin
+    eq6 := (blen = 6) and (to_lower(buf[0]) = a) and (to_lower(buf[1]) = b) and (to_lower(buf[2]) = c) and (to_lower(buf[3]) = d) and (to_lower(buf[4]) = e) and (to_lower(buf[5]) = f);
+end;
+
+function eq7(a: integer; b: integer; c: integer; d: integer; e: integer; f: integer; g: integer): boolean;
+begin
+    eq7 := (blen = 7) and (to_lower(buf[0]) = a) and (to_lower(buf[1]) = b) and (to_lower(buf[2]) = c) and (to_lower(buf[3]) = d) and (to_lower(buf[4]) = e) and (to_lower(buf[5]) = f) and (to_lower(buf[6]) = g);
+end;
+
+function eq8(a: integer; b: integer; c: integer; d: integer; e: integer; f: integer; g: integer; h: integer): boolean;
+begin
+    eq8 := (blen = 8) and (to_lower(buf[0]) = a) and (to_lower(buf[1]) = b) and (to_lower(buf[2]) = c) and (to_lower(buf[3]) = d) and (to_lower(buf[4]) = e) and (to_lower(buf[5]) = f) and (to_lower(buf[6]) = g) and (to_lower(buf[7]) = h);
+end;
+
+function eq9(a: integer; b: integer; c: integer; d: integer; e: integer; f: integer; g: integer; h: integer; k: integer): boolean;
+begin
+    eq9 := (blen = 9) and (to_lower(buf[0]) = a) and (to_lower(buf[1]) = b) and (to_lower(buf[2]) = c) and (to_lower(buf[3]) = d) and (to_lower(buf[4]) = e) and (to_lower(buf[5]) = f) and (to_lower(buf[6]) = g) and (to_lower(buf[7]) = h) and (to_lower(buf[8]) = k);
+end;
+
+function check_keyword(): integer;
+begin
+    if eq2(111, 102) or eq2(105, 102) or eq2(100, 111) or eq2(116, 111) or eq2(111, 114) then
+        check_keyword := 1
+    else if eq3(118, 97, 114) or eq3(101, 110, 100) or eq3(102, 111, 114) or eq3(97, 110, 100) or eq3(110, 111, 116) or eq3(100, 105, 118) or eq3(109, 111, 100) then
+        check_keyword := 1
+    else if eq4(99, 104, 97, 114) or eq4(116, 104, 101, 110) or eq4(101, 108, 115, 101) or eq4(116, 114, 117, 101) then
+        check_keyword := 1
+    else if eq5(97, 114, 114, 97, 121) or eq5(98, 101, 103, 105, 110) or eq5(119, 104, 105, 108, 101) or eq5(117, 110, 116, 105, 108) or eq5(102, 97, 108, 115, 101) then
+        check_keyword := 1
+    else if eq6(115, 116, 114, 105, 110, 103) or eq6(100, 111, 119, 110, 116, 111) or eq6(114, 101, 112, 101, 97, 116) then
+        check_keyword := 1
+    else if eq7(112, 114, 111, 103, 114, 97, 109) or eq7(105, 110, 116, 101, 103, 101, 114) or eq7(98, 111, 111, 108, 101, 97, 110) then
+        check_keyword := 1
+    else if eq8(102, 117, 110, 99, 116, 105, 111, 110) then
+        check_keyword := 1
+    else if eq9(112, 114, 111, 99, 101, 100, 117, 114, 101) then
+        check_keyword := 1
+    else
+        check_keyword := 0;
+end;
+
+begin
+    line := 1;
+    err := 0;
+    ch := getchar();
+    while (ch <> -1) and (err = 0) do
+    begin
+        if ch = 10 then
+        begin
+            line := line + 1;
+            ch := getchar();
+        end
+        else if (ch = 32) or (ch = 9) or (ch = 13) then
+            ch := getchar()
+        else if ch = 123 then
+        begin
+            { brace comment }
+            ch := getchar();
+            done := 0;
+            while (ch <> -1) and (done = 0) do
+            begin
+                if ch = 10 then
+                    line := line + 1;
+                if ch = 125 then
+                    done := 1;
+                ch := getchar();
+            end;
+            if done = 0 then
+            begin
+                write('ERR:');
+                write(line);
+                writeln(':Unclosed { comment');
+                err := 1;
+            end;
+        end
+        else if ch = 40 then
+        begin
+            next_ch := getchar();
+            if next_ch = 42 then
+            begin
+                ch := getchar();
+                done := 0;
+                while (ch <> -1) and (done = 0) do
+                begin
+                    if ch = 10 then
+                        line := line + 1;
+                    if ch = 42 then
+                    begin
+                        next_ch := getchar();
+                        if next_ch = 41 then
+                        begin
+                            done := 1;
+                            ch := getchar();
+                        end
+                        else
+                            ch := next_ch;
+                    end
+                    else
+                        ch := getchar();
+                end;
+                if done = 0 then
+                begin
+                    write('ERR:');
+                    write(line);
+                    writeln(':Unclosed (* comment');
+                    err := 1;
+                end;
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln(':(');
+                ch := next_ch;
+            end;
+        end
+        else if is_alpha_or_us(ch) then
+        begin
+            blen := 0;
+            while is_alnum_or_us(ch) and (err = 0) do
+            begin
+                if blen < 64 then
+                begin
+                    buf[blen] := ch;
+                    blen := blen + 1;
+                    ch := getchar();
+                end
+                else
+                begin
+                    write('ERR:');
+                    write(line);
+                    writeln(':Identifier too long (max 64)');
+                    err := 1;
+                end;
+            end;
+            if err = 0 then
+            begin
+                is_kw := check_keyword();
+            if is_kw = 1 then
+            begin
+                write('KW:');
+                write(line);
+                write(':');
+                i := 0;
+                while i < blen do
+                begin
+                    low := to_lower(buf[i]);
+                    putchar(low);
+                    i := i + 1;
+                end;
+                writeln('');
+            end
+            else
+            begin
+                write('IDENT:');
+                write(line);
+                write(':');
+                i := 0;
+                while i < blen do
+                begin
+                    putchar(buf[i]);
+                    i := i + 1;
+                end;
+                writeln('');
+            end;
+            end;
+        end
+        else if (ch >= 48) and (ch <= 57) then
+        begin
+            val := 0;
+            while (ch >= 48) and (ch <= 57) do
+            begin
+                val := val * 10 + (ch - 48);
+                ch := getchar();
+            end;
+            if is_alpha_or_us(ch) then
+            begin
+                write('ERR:');
+                write(line);
+                writeln(':Invalid integer literal');
+                err := 1;
+            end
+            else
+            begin
+                write('INT:');
+                write(line);
+                write(':');
+                writeln(val);
+            end;
+        end
+        else if ch = 58 then
+        begin
+            next_ch := getchar();
+            if next_ch = 61 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln('::=');
+                ch := getchar();
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln('::');
+                ch := next_ch;
+            end;
+        end
+        else if ch = 60 then
+        begin
+            next_ch := getchar();
+            if next_ch = 61 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln(':<=');
+                ch := getchar();
+            end
+            else if next_ch = 62 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln(':<>');
+                ch := getchar();
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln(':<');
+                ch := next_ch;
+            end;
+        end
+        else if ch = 62 then
+        begin
+            next_ch := getchar();
+            if next_ch = 61 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln(':>=');
+                ch := getchar();
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln(':>');
+                ch := next_ch;
+            end;
+        end
+        else if ch = 46 then
+        begin
+            next_ch := getchar();
+            if next_ch = 46 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln(':..');
+                ch := getchar();
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln(':.');
+                ch := next_ch;
+            end;
+        end
+        else
+        begin
+            write('SYM1:');
+            write(line);
+            write(':');
+            writeln(ch);
+            ch := getchar();
+        end;
+    end;
+end.

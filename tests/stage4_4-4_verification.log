@@ -1,0 +1,30 @@
+# Stage 4-4 Verification Log
+Target: 識別子（IDENT）と予約語（KW）の判定（lexer_step4.pmin）
+
+## 1. 事前仕様確認（pas2c_stage10.py 8〜25行目）
+- `KEYWORDS`（全29語、小文字で比較し一致時は `KW`）:
+  - `program`, `var`, `integer`, `char`, `boolean`, `string`
+  - `array`, `of`
+  - `procedure`, `function`
+  - `begin`, `end`, `if`, `then`, `else`, `while`, `do`
+  - `for`, `to`, `downto`, `repeat`, `until`
+  - `and`, `or`, `not`, `div`, `mod`, `true`, `false`
+- `BUILTINS`（全7語、予約語ではなく `IDENT` として扱う）:
+  - `write`, `writeln`, `putstr`, `gotoxy`, `putchar`, `getchar`, `readkey`
+
+## 2. 設計方針（実装前に確定）
+- **識別子の読み込み**: 英字（`A`–`Z`, `a`–`z`）または `_` で始まったら、英数字または `_` が続く間だけ文字コードを配列 `buf: array[0..63] of integer`（最大 64 文字）に読み込む。
+- **予約語照合**: 読み込んだ各文字を小文字化して、`KEYWORDS` の 29 語と長さ別に完全一致を確認する。
+- **出力形式**:
+  - 予約語に一致した場合: `KW:<line>:<小文字化した語>`
+  - 一致しなかった場合: `IDENT:<line>:<元の語>`
+
+## 整数リテラル境界チェックの追加（pas2c_stage10.py との仕様統一）
+- **背景**: `1abc` や `1then` のように数値の直後に英字・`_` が続く表記が `INT` と `IDENT` / `KW` に分割される問題を解消するため、`pas2c_stage10.py` と合わせて `lexer_step4.pmin` 側にも境界チェックを追加。
+- **変更内容（lexer_step4.pmin）**:
+  - 整数リテラル出力前に `is_alpha_or_us(ch)` の判定を追加。
+  - 真の場合は `ERR:<line>:Invalid integer literal` を出力して `err := 1;` で停止。
+- **動作確認結果**:
+  - 正常系（`123`）: `INT:1:123`
+  - 異常系（`1abc`）: `ERR:1:Invalid integer literal`
+  - 異常系（`1then`）: `ERR:1:Invalid integer literal`

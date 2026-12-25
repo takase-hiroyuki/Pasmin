@@ -18,3 +18,13 @@ Target: 非ブロッキングキー入力関数 readkey() の追加（POSIX term
   - Z1 OK: `readkey()` の C99 変換・GCC コンパイル成功（エラーなし、`gotoxy` 未使用の警告のみ）
   - Z2 OK: `readkey(1)` で `ValueError: Line 4: Argument count mismatch for 'readkey': expected 0, got 1` を検出
   - Z3 OK: `while c <> 113` ループ内での `readkey()` 利用・GCC コンパイル成功（エラーなし、`gotoxy` 未使用の警告のみ）
+
+## 4. 追記事項（整数リテラル境界チェックの追加）
+- **背景**: 従来の `tokenize(src)` では、`1abc` や `1then` のように数字の直後に英字・`_` が続く表記が `INT` と `IDENT` / `KW` に分割され、`1then` のように後続の構文解析でもエラーにならない組み合わせが生じていた。
+- **変更内容（pas2c_stage10.py）**:
+  - `tokenize(src)` の 87〜91 行目（整数リテラル読み取りループ直後）に以下を追加:
+    - `if j < n and (src[j].isalpha() or src[j] == '_'):`
+    - `raise SyntaxError(f"Line {line}: Invalid integer literal")`
+- **動作確認結果**:
+  - 正常系（`123`）: `[('INT', 123, 1), ('EOF', None, 1)]`
+  - 異常系（`1abc`）: `SyntaxError: Line 1: Invalid integer literal`
