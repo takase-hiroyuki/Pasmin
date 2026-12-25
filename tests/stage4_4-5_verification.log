@@ -1,0 +1,21 @@
+# Stage 4-5 Verification Log
+Target: 文字・文字列リテラル（CHAR / STR、`''` エスケープ、非 ASCII 検出）（lexer_step5.pmin）
+
+## 1. 事前仕様確認（pas2c_stage10.py 95〜125行目）
+- **開始**: `ch == "'"`（シングルクォート）
+- **行番号**: 開始行を `lit_line` に記録し、リテラル内の改行（`\n`）で `line` を加算する
+- **エスケープ**: リテラル内の `''` は単一の `'` 1 文字として格納する
+- **非 ASCII 検出**: `ord(ch) > 127` の場合はエラー（`Non-ASCII character is not supported in string/char literal`）
+- **分類**: 長さ 1 は `CHAR`（文字コード）、それ以外（0 文字または 2 文字以上）は `STR`
+
+## 2. 実装方針（lexer_step5.pmin）
+- `sbuf: array[0..255] of integer`、`slen: integer`、`lit_line: integer`、`in_str: integer` を追加
+- `pas2c_stage10.py` が `break` 文非対応のため、`in_str` フラグで `while` ループを制御する
+- バッファ上限（256 文字）超過時は `ERR:<lit_line>:String literal too long` を出力して停止する
+
+## 3. 動作確認結果
+- **CHAR (`'A'`)**: `CHAR:1:65`
+- **STR (`'Hello'`)**: `STR:1:Hello`
+- **ESC (`'it''s'`)**: `STR:1:it's`
+- **EMPTY (`''`)**: `STR:1:`
+- **NON-ASCII (`'あ'`)**: `ERR:1:Non-ASCII character is not supported in string/char literal`
