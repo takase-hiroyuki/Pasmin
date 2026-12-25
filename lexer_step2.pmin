@@ -1,0 +1,92 @@
+program lexer_step2;
+var
+    ch: integer;
+    next_ch: integer;
+    line: integer;
+    done: integer;
+    err: integer;
+begin
+    line := 1;
+    err := 0;
+    ch := getchar();
+    while (ch <> -1) and (err = 0) do
+    begin
+        if ch = 10 then
+        begin
+            line := line + 1;
+            ch := getchar();
+        end
+        else if (ch = 32) or (ch = 9) or (ch = 13) then
+            ch := getchar()
+        else if ch = 123 then
+        begin
+            { brace comment }
+            ch := getchar();
+            done := 0;
+            while (ch <> -1) and (done = 0) do
+            begin
+                if ch = 10 then
+                    line := line + 1;
+                if ch = 125 then
+                    done := 1;
+                ch := getchar();
+            end;
+            if done = 0 then
+            begin
+                write('ERR:');
+                write(line);
+                writeln(':Unclosed { comment');
+                err := 1;
+            end;
+        end
+        else if ch = 40 then
+        begin
+            { Check for paren-star comment }
+            next_ch := getchar();
+            if next_ch = 42 then
+            begin
+                ch := getchar();
+                done := 0;
+                while (ch <> -1) and (done = 0) do
+                begin
+                    if ch = 10 then
+                        line := line + 1;
+                    if ch = 42 then
+                    begin
+                        next_ch := getchar();
+                        if next_ch = 41 then
+                        begin
+                            done := 1;
+                            ch := getchar();
+                        end
+                        else
+                            ch := next_ch;
+                    end
+                    else
+                        ch := getchar();
+                end;
+                if done = 0 then
+                begin
+                    write('ERR:');
+                    write(line);
+                    writeln(':Unclosed (* comment');
+                    err := 1;
+                end;
+            end
+            else
+            begin
+                write(line);
+                write(':');
+                writeln(ch);
+                ch := next_ch;
+            end;
+        end
+        else
+        begin
+            write(line);
+            write(':');
+            writeln(ch);
+            ch := getchar();
+        end;
+    end;
+end.
