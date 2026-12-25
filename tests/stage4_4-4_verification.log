@@ -28,3 +28,8 @@ Target: 識別子（IDENT）と予約語（KW）の判定（lexer_step4.pmin）
   - 正常系（`123`）: `INT:1:123`
   - 異常系（`1abc`）: `ERR:1:Invalid integer literal`
   - 異常系（`1then`）: `ERR:1:Invalid integer literal`
+  - 追加異常系確認:
+    - `12ab12`: `ERR:1:Invalid integer literal`
+    - `12ab12ab`: `ERR:1:Invalid integer literal`
+    - `10mod`: `ERR:1:Invalid integer literal`
+    - `1_foo`: `ERR:1:Invalid integer literal`
