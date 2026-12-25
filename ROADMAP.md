@@ -38,3 +38,9 @@
   - [x] 4-9: 制御構文（`if`, `while`, `for`, `repeat`, `begin`/`end`）の C99 出力
   - [x] 4-10: `procedure` / `function` と 2 パス化（プロトタイプ収集・C99 本体出力）
 - [x] `pas2c_stage0.py` によるブートストラップ検証
+
+## Stage 5: 完全なセルフホスティング（`array` 対応と固定点検証）
+- [ ] `parser_step10.pmin`（または `parser_step11.pmin`）への `array` 型宣言サポート
+- [ ] 配列の添字アクセス（代入・式参照）の C99 出力対応
+- [ ] `lexer_step5.pmin` と新 Parser 自身を自己パイプラインでコンパイル・実行確認
+- [ ] 固定点テスト（生成された第2世代コンパイラの出力一致確認）と検証ログ記録
