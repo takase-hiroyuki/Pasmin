@@ -1,0 +1,30 @@
+# Stage 5 Verification Log (Complete Self-Hosting & Fixed-Point Verification)
+Date: 2026-12-26
+Target: parser_step11.pmin, parser_step12.pmin, lexer_step5.pmin
+
+## 1. array 型宣言・添字アクセス対応の確認
+- `grep -n -i 'array' ~/Pasmin/parser_step12.pmin | head -n 30`
+  - 257〜381行目付近で `is_array` による `array` 型宣言の構文解析が実装済みであることを確認。
+
+## 2. self_lexer_12 による基準トークン列との一致確認
+- `/tmp/self_lexer_12 < ~/Pasmin/lexer_step5.pmin > /tmp/self_lexer_12_check.txt && diff -u /tmp/self_lexer_tokens.txt /tmp/self_lexer_12_check.txt | head -n 30; echo "diff_exit=${PIPESTATUS[0]}"`
+  - 結果: `diff_exit=0`（差分なし）
+
+## 3. 自己パイプラインでの Parser 生成とコンパイル
+- `/tmp/self_lexer_12 < ~/Pasmin/parser_step12.pmin > /tmp/parser_step12_tokens.txt && /tmp/parser_step12 < /tmp/parser_step12_tokens.txt > /tmp/parser_step12_gen.c && grep -n '^ERR:' /tmp/parser_step12_gen.c | head -n 20; echo "err_exit=${PIPESTATUS[0]}"`
+  - 結果: `err_exit=1`（`ERR:` 行は 0 件）
+- `gcc -O2 -o /tmp/parser_step12_gen /tmp/parser_step12_gen.c; echo "gcc_exit=$?"`
+  - 結果: `gcc_exit=0`
+
+## 4. 固定点テスト（第 1 世代 vs 第 2 世代）
+- `parser_step12.pmin` の生成結果比較:
+  - `/tmp/parser_step12_gen < /tmp/parser_step12_tokens.txt > /tmp/parser_step12_gen2.c && diff -u /tmp/parser_step12_gen.c /tmp/parser_step12_gen2.c | head -n 30; echo "diff_exit=${PIPESTATUS[0]}"`
+  - 結果: `diff_exit=0`（完全一致）
+- `lexer_step5.pmin` の生成結果比較:
+  - `/tmp/parser_step12_gen < /tmp/self_lexer_tokens.txt > /tmp/self_lexer_12_gen.c && diff -u /tmp/self_lexer_12.c /tmp/self_lexer_12_gen.c | head -n 30; echo "diff_exit=${PIPESTATUS[0]}"`
+  - 結果: `diff_exit=0`（完全一致）
+
+## 5. Git 反映状況
+- `1af5b41`: `Add parser_step11.pmin and parser_step12.pmin with TK_CHAR support and fixed-point verification`（`origin/main` へ push 済み）
+- `f3f8b67`: `Update ROADMAP.md: mark Stage 5 self-hosting completed`（`origin/main` へ push 済み）
+- 未追跡ファイル `~/Pasmin/loop_demo` を削除し、ワークツリーがクリーンであることを確認済み。
