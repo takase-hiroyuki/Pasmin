@@ -1,0 +1,23 @@
+# Stage 00 Verification Log (pas2c_stage00.py)
+Date: 2026-12-25
+Target: pas2c_stage00.py
+Input: hello_xy.pmin
+Command: Get-Content hello_xy.pmin -Raw | python pas2c_stage00.py
+
+## Raw Output
+#include <stdio.h>
+#include <stdbool.h>
+
+static void gotoxy(int x, int y) {
+    printf("\x1b[%d;%dH", y + 1, x + 1);
+}
+
+int main(void) {
+    gotoxy(10, 3);
+    putchar(65);
+    gotoxy(0, 5);
+    return 0;
+}
+
+## Summary
+PASS: hello_xy.pmin を C99 コードへ変換し、gotoxy(10, 3); / putchar(65); / gotoxy(0, 5); の出力を確認
