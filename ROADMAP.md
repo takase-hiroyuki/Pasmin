@@ -19,7 +19,7 @@
 ## Stage 2: 手続き・関数とデータ構造
 - [x] `procedure` / `function` 定義と呼び出し（引数・戻り値・ローカル変数）
 - [x] `array`（配列）および `string` の最小サポート
-- [ ] `for` ループや `repeat` / `until` の追加
+- [x] `for` ループや `repeat` / `until` の追加
 
 ## Stage 3: テスト自動化とマルチ環境対応
 - [ ] `Makefile` によるビルド・テスト実行の整備（`msys64` / macOS / Fedora Asahi Remix）
