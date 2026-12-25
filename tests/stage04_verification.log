@@ -1,13 +1,21 @@
 # Stage 04 Verification Log (pas2c_stage04.py)
+Date: 2026-12-25
+Target: pas2c_stage04.py (Control structures: if/then/else, while/do, begin/end)
 
-## Unit Tests (compile_src)
-- V1 PASS
-- V2 PASS
-- V3 PASS
-- V4 PASS
-- V5 PASS
-- V6 PASS (Line 1: Expected KW, got ('IDENT', 'a', 1))
-- V7 PASS (Line 1: Expected KW, got ('IDENT', 'a', 1))
+## Verification Items & Results (Unit Tests: compile_src)
+- V1 PASS: 単文の if-then（if a > 0 then a := a + 1; -> if ((a > 0)) { a = (a + 1); }）
+- V2 PASS: if-then-else（if a = 6 then ... else ... -> if ((a == 6)) { ... } else { ... }）
+- V3 PASS: else if の連結（end else if a > 6 then ... -> } else if ((a > 6)) {）
+- V4 PASS: while-do ループ（while i < 10 do ... -> while ((i < 10)) { ... i = (i + 1); }）
+- V5 PASS: while 内の if ネスト（if (i mod 2) = 0 then ... -> if ((((i % 2)) == 0)) {）
+- V6 PASS (Line 1: Expected KW, got ('IDENT', 'a', 1)): if の後の then 欠落の検出
+- V7 PASS (Line 1: Expected KW, got ('IDENT', 'a', 1)): while の後の do 欠落の検出
+- V8 PASS (Line 1: Expected ':=' or '(' after 'a', got ('>', '>', 1)): if がなく then だけの検出
+- V9 PASS (Line 1: Expected ':=' or '(' after 'a', got ('>', '>', 1)): while がなく do だけの検出
+- V10 PASS (Line 1: Expected IDENT, got ('KW', 'else', 1)): if がなく else だけの検出
+
+## Summary
+10/10 PASS (Raw output confirmed on PowerShell)
 
 ## CLI Verification (stdin -> pas2c_stage04.py)
 - V6: 'program p; var a: integer; begin if a > 0 a := 1; end.' | python .\pas2c_stage04.py
