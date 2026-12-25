@@ -22,7 +22,7 @@
 - [x] `for` ループや `repeat` / `until` の追加
 
 ## Stage 3: テスト自動化とマルチ環境対応
-- [ ] `Makefile` によるビルド・テスト実行の整備（`msys64` / macOS / Fedora Asahi Remix）
+- [x] `Makefile` によるビルド・テスト実行の整備（`msys64` / macOS / Fedora Asahi Remix）
 - [x] サンプル `.pmin` ファイル群と期待出力による回帰テスト
 
 ## Stage 4: セルフホスティングへの移行
