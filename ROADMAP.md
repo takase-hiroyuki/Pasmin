@@ -17,7 +17,7 @@
 - [x] 基本入出力の拡充（`write`, `writeln`, 画面座標指定など）
 
 ## Stage 2: 手続き・関数とデータ構造
-- [ ] `procedure` / `function` 定義と呼び出し（引数・戻り値・ローカル変数）
+- [x] `procedure` / `function` 定義と呼び出し（引数・戻り値・ローカル変数）
 - [ ] `array`（配列）および `string` の最小サポート
 - [ ] `for` ループや `repeat` / `until` の追加
 
