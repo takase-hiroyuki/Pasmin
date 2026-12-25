@@ -1,0 +1,27 @@
+# Stage 04 Verification Log (pas2c_stage04.py)
+
+## Unit Tests (compile_src)
+- V1 PASS
+- V2 PASS
+- V3 PASS
+- V4 PASS
+- V5 PASS
+- V6 PASS (Line 1: Expected KW, got ('IDENT', 'a', 1))
+- V7 PASS (Line 1: Expected KW, got ('IDENT', 'a', 1))
+
+## CLI Verification (stdin -> pas2c_stage04.py)
+- V6: 'program p; var a: integer; begin if a > 0 a := 1; end.' | python .\pas2c_stage04.py
+  - Error: ValueError: Line 1: Expected KW, got ('IDENT', 'a', 1)
+  - V6 LASTEXITCODE: 1
+- V7: 'program p; var a: integer; begin while a > 0 a := 1; end.' | python .\pas2c_stage04.py
+  - Error: ValueError: Line 1: Expected KW, got ('IDENT', 'a', 1)
+  - V7 LASTEXITCODE: 1
+- V8: 'program p; var a: integer; begin a > 0 then a := 1; end.' | python .\pas2c_stage04.py
+  - Error: ValueError: Line 1: Expected ':=' or '(' after 'a', got ('>', '>', 1)
+  - V8 LASTEXITCODE: 1
+- V9: 'program p; var a: integer; begin a > 0 do a := 1; end.' | python .\pas2c_stage04.py
+  - Error: ValueError: Line 1: Expected ':=' or '(' after 'a', got ('>', '>', 1)
+  - V9 LASTEXITCODE: 1
+- V10: 'program p; var a: integer; begin else a := 1; end.' | python .\pas2c_stage04.py
+  - Error: ValueError: Line 1: Expected IDENT, got ('KW', 'else', 1)
+  - V10 LASTEXITCODE: 1
