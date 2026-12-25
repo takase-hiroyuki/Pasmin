@@ -1,0 +1,20 @@
+# Stage 10 Verification Log
+Target: 非ブロッキングキー入力関数 readkey() の追加（POSIX termios 使用）
+
+## 1. 背景（Stage 09 後の実験結果）
+- `key_raw_test.pmin`: `stty -icanon -echo` により Enter なしでキーコードが即座に表示されることを確認。
+- `key_timer_test.pmin`: `stty -icanon -echo min 0 time 1` を試したところ、`getchar()` が 1 回目のタイムアウトで `stdin` の EOF フラグを立てるため、`real 0m0.109s` で残りループが瞬時に終了した。
+- 対策: `getchar()` の EOF 制約と外部 `stty` 依存を避けるため、`termios` + `read()` を使う `readkey()` を `pas2c_stage10.py` に追加。
+
+## 2. 変更内容（pas2c_stage10.py）
+- `BUILTINS` に `'readkey'` を追加。
+- `infer_expr_type` で `readkey()` の引数 0 個検証と戻り値型 `'integer'` を追加。
+- `emit_expr` で `readkey()` の引数 0 個検証と `'readkey()'` 出力を追加。
+- `pass2_emit_c99` のヘッダに `<stdlib.h>`, `<unistd.h>`, `<termios.h>`, `<fcntl.h>` および `_enable_raw_mode` / `_disable_raw_mode`（`atexit` で自動復元）/ `readkey()` を追加。
+
+## 3. 動作確認結果
+- `readkey_test`: `stty` なしで `TIMER: 1   [ ]` まで減少し、`LAST KEY: 67`（`'C'`）を非ブロッキングで検出して終了後にプロンプトへ復帰することを確認。
+- `python3 tests/test_stage10.py`:
+  - Z1 OK: `readkey()` の C99 変換・GCC コンパイル成功（エラーなし、`gotoxy` 未使用の警告のみ）
+  - Z2 OK: `readkey(1)` で `ValueError: Line 4: Argument count mismatch for 'readkey': expected 0, got 1` を検出
+  - Z3 OK: `while c <> 113` ループ内での `readkey()` 利用・GCC コンパイル成功（エラーなし、`gotoxy` 未使用の警告のみ）
