@@ -1,0 +1,17 @@
+# Stage 4 Self-Compile Boundary Check
+
+## 1. lexer_step5.pmin
+- `/tmp/lexer_step5 < lexer_step5.pmin > /tmp/self_lexer_tokens.txt` → `LEXER_EXIT:0`
+- `wc -l /tmp/self_lexer_tokens.txt` → `2691` 行
+- `/tmp/parser_step10 < /tmp/self_lexer_tokens.txt > /tmp/self_lexer.c` → `PARSER_EXIT:0`
+- 停止箇所: 9行目 `buf: array[0..63] of integer;` で `ERR:Unsupported type`
+
+## 2. parser_step10.pmin
+- `/tmp/lexer_step5 < parser_step10.pmin > /tmp/self_parser_tokens.txt` → `LEXER_EXIT:0`
+- `wc -l /tmp/self_parser_tokens.txt` → `6291` 行
+- `/tmp/parser_step10 < /tmp/self_parser_tokens.txt > /tmp/self_parser.c` → `PARSER_EXIT:0`
+- 停止箇所: 14行目 `tok_kind: array[0..65535] of integer;` で `ERR:Unsupported type`
+
+## 結論
+- 字句解析（`lexer_step5`）は両ファイルとも `LEXER_EXIT:0` で完走。
+- 構文解析（`parser_step10`）は `array` 型宣言に未対応のため、完全な自己コンパイル（固定点テスト）は未達。
