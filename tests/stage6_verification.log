@@ -1,0 +1,27 @@
+# Stage 6 Verification Log (Makefile Automation & Fixed-Point Verification)
+Date: 2026-12-26
+Target: Makefile, pas2c_stage10.py, lexer_step5.pmin, parser_step12.pmin, ROADMAP.md
+
+## 1. 成果物
+- `Makefile`（`selfhost` ターゲット追加、および固定点比較対象の修正）
+- `ROADMAP.md`（各ステップの成果物追記、および Stage 4 ブートストラップ検証の記載を `pas2c_stage10.py` に修正）
+- `tests/stage6_verification.log`（本検証ログ）
+
+## 2. 事前確認（事実確認）
+- `grep -n -E 'BUILTINS|putchar|procedure|function' ~/Pasmin/pas2c_stage00.py`
+  - 結果: 出力なし（`pas2c_stage00.py` は `putchar` および `procedure` / `function` に未対応）
+- `pas2c_stage10.py` の入出力仕様:
+  - 標準入力（`sys.stdin.read()`）から `.pmin` を読み込み、標準出力（`sys.stdout.write(...)`）に C99 コードを出力
+
+## 3. `make selfhost` 実行結果（初回: 比較対象誤りの検出）
+- コマンド: `cd ~/Pasmin && make selfhost`
+- 結果: `make: *** [Makefile:48: selfhost] エラー 1`
+- 原因: `diff -u /tmp/self_lexer_12.c /tmp/self_lexer_12_gen.c` において、`pas2c_stage10.py`（Python版）生成コードと `parser_step12_gen`（セルフホスト版）生成コードを比較していたため。
+- なお、`diff -u /tmp/parser_step12_gen.c /tmp/parser_step12_gen2.c` は差分なしで通過。
+
+## 4. `Makefile` 修正後の `make selfhost` 実行結果
+- 修正内容: `self_lexer_12` の固定点比較を、第 1 世代（`/tmp/self_lexer_12_gen1.c`）と第 2 世代（`/tmp/self_lexer_12_gen2.c`）の比較に変更。
+- コマンド: `cd ~/Pasmin && make selfhost`
+- 結果: `PASS: selfhost fixed-point`（エラーなし）
+  - `diff -u /tmp/parser_step12_gen.c /tmp/parser_step12_gen2.c`: 差分なし
+  - `diff -u /tmp/self_lexer_12_gen1.c /tmp/self_lexer_12_gen2.c`: 差分なし

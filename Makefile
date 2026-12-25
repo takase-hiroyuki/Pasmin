@@ -2,7 +2,7 @@ CC = cc
 CFLAGS = -std=c99 -O2 -Wall -Wextra
 PYTHON = python3
 
-.PHONY: all test regress clean
+.PHONY: all test regress selfhost clean
 
 all: hello_xy loop_demo
 
@@ -28,3 +28,23 @@ test: regress
 
 clean:
 	rm -f hello_xy loop_demo
+
+selfhost:
+	@echo "=== selfhost: bootstrap gen1 ==="
+	$(PYTHON) pas2c_stage10.py < lexer_step5.pmin > /tmp/self_lexer_12.c
+	$(CC) $(CFLAGS) -o /tmp/self_lexer_12 /tmp/self_lexer_12.c
+	$(PYTHON) pas2c_stage10.py < parser_step12.pmin > /tmp/parser_step12.c
+	$(CC) $(CFLAGS) -o /tmp/parser_step12 /tmp/parser_step12.c
+	@echo "=== selfhost: gen1 -> gen2 ==="
+	/tmp/self_lexer_12 < lexer_step5.pmin > /tmp/self_lexer_tokens.txt
+	/tmp/self_lexer_12 < parser_step12.pmin > /tmp/parser_step12_tokens.txt
+	/tmp/parser_step12 < /tmp/parser_step12_tokens.txt > /tmp/parser_step12_gen.c
+	@! grep -n '^ERR:' /tmp/parser_step12_gen.c
+	$(CC) $(CFLAGS) -o /tmp/parser_step12_gen /tmp/parser_step12_gen.c
+	@echo "=== selfhost: fixed-point diff ==="
+	/tmp/parser_step12_gen < /tmp/parser_step12_tokens.txt > /tmp/parser_step12_gen2.c
+	diff -u /tmp/parser_step12_gen.c /tmp/parser_step12_gen2.c
+	/tmp/parser_step12 < /tmp/self_lexer_tokens.txt > /tmp/self_lexer_12_gen1.c
+	/tmp/parser_step12_gen < /tmp/self_lexer_tokens.txt > /tmp/self_lexer_12_gen2.c
+	diff -u /tmp/self_lexer_12_gen1.c /tmp/self_lexer_12_gen2.c
+	@echo "PASS: selfhost fixed-point"
