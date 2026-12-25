@@ -1,0 +1,15 @@
+# Stage 4-3 Verification Log
+Target: 整数リテラルと 1文字/2文字記号のトークン化（lexer_step3.pmin）
+
+## 1. 仕様・変更内容
+- 数字列（ASCII `48`〜`57`）を読み取り、`INT:<line>:<val>` 形式で出力。
+- 2文字記号（`:=`, `<>`, `<=`, `>=`, `..`）を `SYM2:<line>:<op>` 形式で出力。
+- その他の 1文字記号を `SYM1:<line>:<ch>`（または記号自体）として出力。
+- コンパイル修正: 初回 `:=` と `<=` がどちらも `SYM2:1:=` と出力されたため、`writeln('::=');` と `writeln(':<=');` に修正。
+
+## 2. 動作確認結果
+- コンパイル: `cc -std=c99 -O2 -Wall -Wextra -o lexer_step3 lexer_step3.c` 成功（未使用関数 `gotoxy`, `readkey` の警告のみ）。
+- 正常系: `printf '123 := 45 + 6; 1..10 <> <= >= < > : .\n' | ./lexer_step3`
+  - 出力: `INT:1:123`, `SYM2:1::=`, `INT:1:45`, `SYM1:1:43`, `INT:1:6`, `SYM1:1:59`, `INT:1:1`, `SYM2:1:..`, `INT:1:10`, `SYM2:1:<>`, `SYM2:1:<=`, `SYM2:1:>=`, `SYM1:1:<`, `SYM1:1:>`, `SYM1:1::`, `SYM1:1:.`
+- 異常系: `printf '123 {unclosed\n' | ./lexer_step3`
+  - 出力: `INT:1:123`, `ERR:2:Unclosed { comment`

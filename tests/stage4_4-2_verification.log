@@ -1,0 +1,18 @@
+# Stage 4-2 Verification Log
+Target: コメントスキップと未終了エラー検出（lexer_step2.pmin）
+
+## 1. 仕様・変更内容
+- `{ ... }` および `(* ... *)` のコメントスキップ処理を追加。
+- コメント内の改行（LF）でも行番号を更新。
+- EOF までに閉じられないコメントを検出した場合、`ERR:<line>:Unclosed { comment` または `ERR:<line>:Unclosed (* comment` を出力して停止。
+- コンパイル修正: 初回 `{ '{' ... '}' comment }` で `}` がコメントを早期終了したため、`{ brace comment }` に修正。
+
+## 2. 動作確認結果
+- コンパイル: `cc -std=c99 -O2 -Wall -Wextra -o lexer_step2 lexer_step2.c` 成功（未使用関数 `gotoxy`, `readkey` の警告のみ）。
+- 正常系: `printf 'a {comment\nline2} b (* c\nd *) (e)\n' | ./lexer_step2`
+  - 出力: `1:97`, `2:98`, `3:40`, `3:101`, `3:41`
+- 異常系1: `printf 'a {unclosed\n' | ./lexer_step2`
+  - 出力: `1:97`, `ERR:2:Unclosed { comment`
+- 異常系2: `printf 'a (*unclosed\n' | ./lexer_step2`
+  - 出力: `1:97`, `ERR:2:Unclosed (* comment`
+- コミット: `37927fb`

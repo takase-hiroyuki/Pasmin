@@ -1,0 +1,12 @@
+# Stage 4-1 Verification Log
+Target: 最小 Lexer（lexer_step1.pmin）
+
+## 1. 仕様・変更内容
+- `getchar()`（`pas2c_stage10.py` 657行目: `return 'getchar()'`）で標準入力から 1 文字ずつ読み込み、EOF（`-1`）まで空白・タブ・CR をスキップ。
+- LF（`10`）で行番号を更新し、それ以外の文字を `line:ch` 形式で出力。
+
+## 2. 動作確認結果
+- コンパイル: `cc -std=c99 -O2 -Wall -Wextra -o lexer_step1 lexer_step1.c` 成功（未使用関数 `gotoxy`, `readkey` の警告のみ）。
+- 実行: `printf 'a b\t\nc\n' | ./lexer_step1`
+  - 出力: `1:97`, `1:98`, `2:99`
+- コミット: `7b791fc`

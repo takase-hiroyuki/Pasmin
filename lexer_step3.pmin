@@ -1,0 +1,186 @@
+program lexer_step3;
+var
+    ch: integer;
+    next_ch: integer;
+    line: integer;
+    done: integer;
+    err: integer;
+    val: integer;
+begin
+    line := 1;
+    err := 0;
+    ch := getchar();
+    while (ch <> -1) and (err = 0) do
+    begin
+        if ch = 10 then
+        begin
+            line := line + 1;
+            ch := getchar();
+        end
+        else if (ch = 32) or (ch = 9) or (ch = 13) then
+            ch := getchar()
+        else if ch = 123 then
+        begin
+            { brace comment }
+            ch := getchar();
+            done := 0;
+            while (ch <> -1) and (done = 0) do
+            begin
+                if ch = 10 then
+                    line := line + 1;
+                if ch = 125 then
+                    done := 1;
+                ch := getchar();
+            end;
+            if done = 0 then
+            begin
+                write('ERR:');
+                write(line);
+                writeln(':Unclosed { comment');
+                err := 1;
+            end;
+        end
+        else if ch = 40 then
+        begin
+            { Check for paren-star comment }
+            next_ch := getchar();
+            if next_ch = 42 then
+            begin
+                ch := getchar();
+                done := 0;
+                while (ch <> -1) and (done = 0) do
+                begin
+                    if ch = 10 then
+                        line := line + 1;
+                    if ch = 42 then
+                    begin
+                        next_ch := getchar();
+                        if next_ch = 41 then
+                        begin
+                            done := 1;
+                            ch := getchar();
+                        end
+                        else
+                            ch := next_ch;
+                    end
+                    else
+                        ch := getchar();
+                end;
+                if done = 0 then
+                begin
+                    write('ERR:');
+                    write(line);
+                    writeln(':Unclosed (* comment');
+                    err := 1;
+                end;
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln(':(');
+                ch := next_ch;
+            end;
+        end
+        else if (ch >= 48) and (ch <= 57) then
+        begin
+            val := 0;
+            while (ch >= 48) and (ch <= 57) do
+            begin
+                val := val * 10 + (ch - 48);
+                ch := getchar();
+            end;
+            write('INT:');
+            write(line);
+            write(':');
+            writeln(val);
+        end
+        else if ch = 58 then
+        begin
+            next_ch := getchar();
+            if next_ch = 61 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln('::=');
+                ch := getchar();
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln('::');
+                ch := next_ch;
+            end;
+        end
+        else if ch = 60 then
+        begin
+            next_ch := getchar();
+            if next_ch = 61 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln(':<=');
+                ch := getchar();
+            end
+            else if next_ch = 62 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln(':<>');
+                ch := getchar();
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln(':<');
+                ch := next_ch;
+            end;
+        end
+        else if ch = 62 then
+        begin
+            next_ch := getchar();
+            if next_ch = 61 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln(':>=');
+                ch := getchar();
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln(':>');
+                ch := next_ch;
+            end;
+        end
+        else if ch = 46 then
+        begin
+            next_ch := getchar();
+            if next_ch = 46 then
+            begin
+                write('SYM2:');
+                write(line);
+                writeln(':..');
+                ch := getchar();
+            end
+            else
+            begin
+                write('SYM1:');
+                write(line);
+                writeln(':.');
+                ch := next_ch;
+            end;
+        end
+        else
+        begin
+            write('SYM1:');
+            write(line);
+            write(':');
+            writeln(ch);
+            ch := getchar();
+        end;
+    end;
+end.
