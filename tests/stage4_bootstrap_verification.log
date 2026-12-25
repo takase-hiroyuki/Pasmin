@@ -1,0 +1,22 @@
+# Stage 4 ブートストラップ検証ログ（lexer_step5 | parser_step10）
+
+## 1. 実施コマンドと結果
+- コンパイル元: `pas2c_stage10.py`（`pas2c_stage0.py` はリポジトリ内に未存在のため、`pas2c_stage00.py`〜`pas2c_stage10.py` のうち最新の `pas2c_stage10.py` を使用）
+- 発見・修正した不具合:
+  - `lexer_step5.pmin` 418行目で1文字記号（`;`, `+` 等）を `writeln(ch);` で出力していたため ASCII コード（`59`, `43`）になり、`parser_step10` が `ERR:Expected ; after program name` を返していた。
+  - `pas2c_stage10.py` 25行目の `BUILTINS` に `putchar` が含まれることを確認し、`putchar(ch); writeln();` に修正。
+- パイプライン実行結果:
+  - 入力: `program boot; var x: integer; begin x := 1 + 2; end.`
+  - 実行: `/tmp/lexer_step5 | /tmp/parser_step10 > /tmp/boot_out.c`
+  - `cc -std=c99 -O2 -Wall -Wextra -o /tmp/boot_out /tmp/boot_out.c && /tmp/boot_out` → 警告なし、`EXIT:0`
+- 出力 C99:
+```c
+#include <stdio.h>
+    int x;
+int main(void) {
+{
+x = 1 + 2;
+}
+    return 0;
+}
+```

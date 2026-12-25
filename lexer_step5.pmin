@@ -415,7 +415,8 @@ begin
             write('SYM1:');
             write(line);
             write(':');
-            writeln(ch);
+            putchar(ch);
+            writeln();
             ch := getchar();
         end;
     end;
