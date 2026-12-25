@@ -1,0 +1,15 @@
+# Stage 02 Verification Log (pas2c_stage02.py)
+Date: 2026-12-25
+Target: pas2c_stage02.py (Parser / pass1_collect_symbols / pass2_emit_c99)
+
+## Verification Items & Results
+- T1 PASS: 変数宣言（integer, char, boolean、カンマ区切り複数宣言）
+- T2 PASS: 代入文（整数・文字・真偽値・文字列・変数）
+- T3 PASS: 関数呼び出し（gotoxy, putchar）
+- T4 PASS: putstr 呼び出し（エスケープ含む文字列 -> fputs）
+- T5 PASS (Line 1: Duplicate variable declaration 'x'): 重複変数宣言の検出
+- T6 PASS (Line 1: Undeclared variable 'y'): 未宣言変数への代入・参照の検出
+- T7 PASS (Line 1: Expected KW, got ('IDENT', 'real', 1)): 未知の型指定の検出
+
+## Summary
+7/7 PASS (Raw output confirmed on PowerShell)
