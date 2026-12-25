@@ -39,3 +39,6 @@
 1. 最小サンプル（`hello_xy.pmin` 等）の C99 変換・ビルド確認。
 2. ステージ0（Python 3）による `pas2c` の試作。
 3. Pasmin 自身で `pas2c` を書き直し、自己記述の成立を確認。
+## Roadmap
+
+開発の段階的な計画は [ROADMAP.md](ROADMAP.md) にまとめています。
