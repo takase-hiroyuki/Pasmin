@@ -896,6 +896,13 @@ def pass2_emit_c99(ast, sym):
         lines.append('')
 
     for sub in ast['subroutines']:
+        ret_c = TYPE_MAP[sub['ret_type']] if sub['kind'] == 'function' else 'void'
+        params_c = ', '.join(f'{TYPE_MAP[pt]} {pn}' for pn, pt, _ in sub['params']) or 'void'
+        lines.append(f'static {ret_c} {sub["name"]}({params_c});')
+    if ast['subroutines']:
+        lines.append('')
+
+    for sub in ast['subroutines']:
         lines.extend(emit_subroutine(sub, sym))
 
     lines.append('int main(void) {')

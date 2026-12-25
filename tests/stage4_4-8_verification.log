@@ -1,0 +1,43 @@
+# Stage 4-8 Verification Log
+Target: 式パーサ（expr -> simple_expr -> term -> factor）と四則・比較・論理演算の C99 出力（parser_step8.pmin）
+
+## 1. 事前仕様確認（pas2c_stage10.py）
+- `parse_expr`（310〜317行目）:
+  - 比較演算子: `=`, `<>`, `<`, `<=`, `>`, `>=`（非結合・1回のみ）
+- `parse_simple_expr`（319〜333行目）:
+  - 加減・論理和: `+`, `-`, `KW 'or'`（左結合・while ループ）
+- `parse_term`（335〜349行目）:
+  - 乗除・剰余・論理積: `*`, `KW 'div'`, `KW 'mod'`, `KW 'and'`（左結合・while ループ）
+- `parse_factor`（351〜394行目）:
+  - 括弧 `( expr )`
+  - 単項演算: `KW 'not'`, `+`, `-`
+  - リテラル: `INT`, `CHAR`, `STR`, `KW 'true'`, `KW 'false'`
+  - `IDENT`（関数呼び出し `(...)`、配列要素 `[...]`、変数参照）
+
+## 2. 4-8 での実装範囲（最小構成）
+- ベース: `parser_step7.pmin`（固定長配列・`str_pool` 上限 `65536`）
+- 対象: 代入文の右辺を `parse_expr()` に置き換え、AST を作らずにそのまま C99 式を直接出力
+  - `=` -> `==`, `<>` -> `!=`, `div` -> `/`, `mod` -> `%`, `and` -> `&&`, `or` -> `||`, `not` -> `!`
+  - `true` -> `1`, `false` -> `0`
+
+## 3. 実装・動作確認結果（parser_step8.pmin）
+- 参照実装の変更: `pas2c_stage10.py`（898行目付近）に `static` プロトタイプ宣言の出力を追加し、`parse_factor` と `parse_expr` の相互再帰に対応
+- 行数: `668 parser_step8.pmin`
+- コンパイル: `pas2c_stage10.py` + `cc -std=c99 -O2 -Wall -Wextra` 成功（警告は未使用変数 `rhs_idx`、未使用関数 `gotoxy`, `readkey` のみ）
+- 最小テスト出力（C99）:
+  - `#include <stdio.h>`
+  - `int main(void) {`
+  - `    int a;`
+  - `    int b;`
+  - `    int c;`
+  - `    a = (2 + 3) * 4;`
+  - `    b = a / 3 + a % 3;`
+  - `    c = (!0) && (a != b);`
+  - `    return 0;`
+  - `}`
+- 出力 C99 の実行確認: `EXIT:0`（警告は変数 `c` の未使用のみ）
+
+## 4. 実装後のトークン数実測（上限 `65536`）
+- `lexer_step5.pmin: 422 lines, 13430 bytes, 2688 tokens (4.10% of 65536)`
+- `parser_step8.pmin: 668 lines, 18364 bytes, 3789 tokens (5.78% of 65536)`
+- `TOTAL: 6477 tokens (9.88% of 65536)`
