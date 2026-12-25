@@ -1,0 +1,15 @@
+# Stage 03 Verification Log (pas2c_stage03.py)
+Date: 2026-12-25
+Target: pas2c_stage03.py (Expression parser & C99 emission)
+
+## Verification Items & Results
+- U1 PASS: 四則演算（+, -, *, div, mod）と優先順位
+- U2 PASS: 括弧による優先順位変更と単項演算子（-, not）
+- U3 PASS: 比較演算（=, <>, <, <=, >, >=）
+- U4 PASS: 論理演算（and, or）
+- U5 PASS: 関数呼び出し引数への式指定（gotoxy）
+- U6 PASS (Line 1: Undeclared variable 'z'): 式中の未宣言変数参照の検出
+- U7 PASS (Line 1: Expected ), got (';', ';', 1)): 括弧の閉じ忘れの検出
+
+## Summary
+7/7 PASS (Raw output confirmed on PowerShell)
