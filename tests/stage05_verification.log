@@ -1,0 +1,14 @@
+# Stage 05 Verification Log (pas2c_stage05.py)
+Date: 2026-12-25
+Target: pas2c_stage05.py (Basic I/O: write, writeln)
+
+## Verification Items & Results (Unit Tests: compile_src)
+- V1 PASS: write による文字列・integer・char・boolean の出力（write('val=', n, ch, ok); -> fputs("val=", stdout); / printf("%d", n); / putchar(ch); / fputs((ok) ? "TRUE" : "FALSE", stdout);）
+- V2 PASS: writeln の複数引数（writeln('done', n); -> 引数出力の後に putchar('\n'); を付与）
+- V3 PASS: 引数なし・括弧なしの writeln; および writeln();（いずれも putchar('\n'); のみを出力し、合計 4 回）
+- V4 PASS: 式を渡した writeln(n + 1, n > 0);（整数式は printf("%d", (n + 1));、比較式は fputs(((n > 0)) ? "TRUE" : "FALSE", stdout);）
+- V5 PASS (Line 1: write requires at least 1 argument): 引数なし write(); のエラー検出
+- V6 PASS (Line 1: Undeclared variable 'x'): 未宣言変数 x を渡した writeln(x); のエラー検出
+
+## Summary
+6/6 PASS (Raw output confirmed on PowerShell)

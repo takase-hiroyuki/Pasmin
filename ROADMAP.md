@@ -14,7 +14,7 @@
 - [x] `var` 宣言（`integer`, `char`, `boolean` 等）と代入文
 - [x] 四則演算・比較演算・論理演算
 - [x] 制御構文（`if` / `then` / `else`, `while` / `do`, `begin` / `end`）
-- [ ] 基本入出力の拡充（`write`, `writeln`, 画面座標指定など）
+- [x] 基本入出力の拡充（`write`, `writeln`, 画面座標指定など）
 
 ## Stage 2: 手続き・関数とデータ構造
 - [ ] `procedure` / `function` 定義と呼び出し（引数・戻り値・ローカル変数）
