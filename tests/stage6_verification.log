@@ -25,3 +25,23 @@ Target: Makefile, pas2c_stage10.py, lexer_step5.pmin, parser_step12.pmin, ROADMA
 - 結果: `PASS: selfhost fixed-point`（エラーなし）
   - `diff -u /tmp/parser_step12_gen.c /tmp/parser_step12_gen2.c`: 差分なし
   - `diff -u /tmp/self_lexer_12_gen1.c /tmp/self_lexer_12_gen2.c`: 差分なし
+
+## 5. 仕様ギャップ調査（`pas2c_stage10.py` vs `parser_step12.pmin`）
+- `const` 宣言:
+  - コマンド: `grep -n -i 'const' ~/Pasmin/pas2c_stage10.py ~/Pasmin/parser_step12.pmin`
+  - 結果: 両ファイルとも出力なし（ともに未実装）
+  - 方針: セルフホスティングには必須でないが、配列サイズ一元管理・誤代入防止のため次期拡張候補（整数リテラルのみの最小 `const`）
+- `string` 型:
+  - コマンド: `grep -n -i 'string' ~/Pasmin/pas2c_stage10.py ~/Pasmin/parser_step12.pmin`
+  - `pas2c_stage10.py`: 固定長 `string` 型に対応（9行目予約語、28行目 `STRING_MAX_LEN = 255`、553–554行目 `char {name}[256];`、724–728行目 代入型チェック）
+  - `parser_step12.pmin`: 1266行目 `:String pool overflow` のエラーメッセージのみ（型としては未実装）
+- エラー検出:
+  - `parser_step12.pmin`（`grep -n "ERR:"`）: 構文エラー、`Array low > high`、`Unsupported type`、`Token array overflow`（1261行目）、`String pool overflow`（1266行目）
+  - `pas2c_stage10.py`（`grep -n "raise "`）: 上記に加え、重複宣言（490, 498, 503, 507行目）、未宣言/未定義（567, 575行目）、引数個数不一致（579, 610, 658, 662, 743行目）、非配列への添字・配列への添字なし参照/代入（598, 604, 644, 650, 709, 723行目）、非関数呼び出し（614, 666行目）、`string` への型不一致代入（727行目）、`for` 制御変数の非 `integer`（798行目）、`write`/`writeln` の非対応型（694行目）
+- 規模・固定長バッファ上限の実測:
+  - コマンド: `grep -n '65536' ~/Pasmin/parser_step12.pmin`
+  - `1191:` `MAX_TOK := 65536;`
+  - `1192:` `MAX_STR := 65536;`
+  - コマンド: `wc -l ~/Pasmin/lexer_step5.pmin ~/Pasmin/parser_step12.pmin /tmp/self_lexer_tokens.txt /tmp/parser_step12_tokens.txt`
+  - `lexer_step5.pmin`: 423 行（`/tmp/self_lexer_tokens.txt`: 2,691 トークン、`MAX_TOK` 比 約 4.1%）
+  - `parser_step12.pmin`: 1,306 行（`/tmp/parser_step12_tokens.txt`: 7,730 トークン、`MAX_TOK` 比 約 11.8%）
