@@ -1,10 +1,22 @@
 CC = cc
 CFLAGS = -std=c99 -O2 -Wall -Wextra
+PYTHON = python3
 
-all: hello_xy
+.PHONY: all test clean
+
+all: hello_xy loop_demo
 
 hello_xy: hello_xy.c
 	$(CC) $(CFLAGS) -o hello_xy hello_xy.c
 
+loop_demo: loop_demo.c
+	$(CC) $(CFLAGS) -o loop_demo loop_demo.c
+
+test:
+	@for f in tests/test_stage*.py; do \
+		echo "=== $$f ==="; \
+		PYTHONPATH=. $(PYTHON) $$f || exit 1; \
+	done
+
 clean:
-	rm -f hello_xy hello_xy.c
+	rm -f hello_xy loop_demo
